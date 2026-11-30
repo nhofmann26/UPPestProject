@@ -1,2 +1,2 @@
 # UPPestProject
-Senior Computer Science Porject
+Senior Computer Science Porject "UP Pest"
