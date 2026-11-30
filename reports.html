@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - Reports</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header id="header"></header>
+
+    <main>
+        <h2>Reports</h2>
+
+        <!-- Date range and export, in one row above everything -->
+        <div class="card filters">
+            <div>
+                <label for="from">From</label>
+                <input type="date" id="from" onchange="loadReport()">
+            </div>
+            <div>
+                <label for="to">To</label>
+                <input type="date" id="to" onchange="loadReport()">
+            </div>
+            <div>
+                <a id="export" class="button-link" href="#">Download CSV</a>
+            </div>
+        </div>
+
+        <div id="low-stock"></div>
+
+        <!-- Headline numbers -->
+        <div class="stats">
+            <div class="stat"><div class="stat-value" id="stat-visits">-</div><div class="muted">Visits completed</div></div>
+            <div class="stat"><div class="stat-value" id="stat-gallons">-</div><div class="muted">Gallons sprayed</div></div>
+            <div class="stat"><div class="stat-value" id="stat-hours">-</div><div class="muted">Hours on site</div></div>
+            <div class="stat"><div class="stat-value" id="stat-avg">-</div><div class="muted">Avg minutes per visit</div></div>
+        </div>
+
+        <div class="card">
+            <h3>Gallons Sprayed per Week</h3>
+            <canvas id="weekly-chart" height="110"></canvas>
+            <p id="chart-empty" class="muted"></p>
+        </div>
+
+        <div class="card">
+            <h3>Products Used</h3>
+            <div id="by-product"></div>
+        </div>
+
+        <div class="card">
+            <h3>By Service</h3>
+            <p class="muted">Gal / 1,000 sq ft is the average spray per 1,000 sq ft of lot - the starting point for gallon predictions.</p>
+            <div id="by-service"></div>
+        </div>
+
+        <div class="card">
+            <h3>By Applicator</h3>
+            <div id="by-applicator"></div>
+        </div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        let chart = null;
+
+        startPage("manager").then(() => {
+            let today = todayString();
+            document.getElementById("from").value = today.substring(0, 4) + "-01-01";   // Jan 1 this year
+            document.getElementById("to").value = today;
+            loadReport();
+        });
+
+        // Build a simple table from rows. columns = [[heading, function(row) -> text], ...]
+        function table(rows, columns) {
+            if (rows.length === 0) {
+                return `<p class="muted">Nothing in this date range.</p>`;
+            }
+            let head = columns.map(c => `<th>${c[0]}</th>`).join("");
+            let body = rows.map(row =>
+                "<tr>" + columns.map(c => `<td>${c[1](row)}</td>`).join("") + "</tr>"
+            ).join("");
+            return `<div class="table-wrap"><table><tr>${head}</tr>${body}</table></div>`;
+        }
+
+        // Number formatting: "1234.5" -> "1,234.5", empty -> "-"
+        function num(value, decimals = 1) {
+            if (value === null || value === undefined) return "-";
+            return Number(value).toLocaleString([], { maximumFractionDigits: decimals });
+        }
+
+        function loadReport() {
+            let from = document.getElementById("from").value;
+            let to = document.getElementById("to").value;
+            let range = `from=${from}&to=${to}`;
+
+            document.getElementById("export").href = "api/reports.php?action=export&" + range;
+
+            api("api/reports.php?action=summary&" + range).then(r => {
+                if (r.error) {
+                    alert(r.error);
+                    return;
+                }
+
+                // Low stock warning (icon + words, not just color)
+                document.getElementById("low-stock").innerHTML = r.low_stock.length === 0 ? "" : `
+                    <div class="card warning">
+                        <strong>&#9888; Low stock:</strong>
+                        ${r.low_stock.map(p => `${esc(p.name)} (${num(p.quantity_on_hand)} ${esc(p.unit)} left)`).join(", ")}
+                        - <a href="products.html">Products</a>
+                    </div>
+                `;
+
+                // Headline numbers
+                let t = r.totals;
+                document.getElementById("stat-visits").innerText = num(t.visits, 0);
+                document.getElementById("stat-gallons").innerText = num(t.gallons);
+                document.getElementById("stat-hours").innerText = num(t.minutes / 60);
+                document.getElementById("stat-avg").innerText = t.visits > 0 ? num(t.minutes / t.visits, 0) : "-";
+
+                showChart(r.weekly);
+
+                document.getElementById("by-product").innerHTML = table(r.by_product, [
+                    ["Product", row => esc(row.name)],
+                    ["EPA Reg. No.", row => esc(row.epa_reg_number) || "-"],
+                    ["Times used", row => num(row.times_used, 0)],
+                    ["Gallons sprayed", row => num(row.gallons)],
+                    ["Product used", row => `${num(row.amount, 2)} ${esc(row.unit)}`]
+                ]);
+
+                document.getElementById("by-service").innerHTML = table(r.by_service, [
+                    ["Service", row => esc(row.name)],
+                    ["Times done", row => num(row.times_done, 0)],
+                    ["Gallons sprayed", row => num(row.gallons)],
+                    ["Gal / 1,000 sq ft", row => num(row.gal_per_1000_sqft, 3)]
+                ]);
+
+                document.getElementById("by-applicator").innerHTML = table(r.by_applicator, [
+                    ["Applicator", row => `${esc(row.first_name)} ${esc(row.last_name)}`],
+                    ["Visits", row => num(row.visits, 0)],
+                    ["Avg minutes", row => num(row.avg_minutes, 0)],
+                    ["Gallons sprayed", row => num(row.gallons)]
+                ]);
+            });
+        }
+
+        // One series, so no legend - the card title names it. Hover shows the week and value.
+        function showChart(weekly) {
+            if (chart) chart.destroy();
+            document.getElementById("chart-empty").innerText =
+                weekly.length === 0 ? "No spraying in this date range." : "";
+
+            chart = new Chart(document.getElementById("weekly-chart"), {
+                type: "line",
+                data: {
+                    labels: weekly.map(w => "Week of " + formatDate(w.week_start)),
+                    datasets: [{
+                        data: weekly.map(w => parseFloat(w.gallons)),
+                        borderColor: "#1f8a5c",
+                        backgroundColor: "#1f8a5c",
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        tension: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: item => `${num(item.raw)} gallons` } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: "#666", maxRotation: 0, autoSkip: true } },
+                        y: { beginAtZero: true, grid: { color: "#eee" }, ticks: { color: "#666" },
+                             title: { display: true, text: "Gallons", color: "#666" } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

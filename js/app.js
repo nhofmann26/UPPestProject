@@ -8,7 +8,9 @@ const MENU = {
     manager: [
         { text: "Dashboard", href: "dashboard.html" },
         { text: "Customers", href: "customers.html" },
-        { text: "Log Past Visit", href: "backfill.html" }
+        { text: "Log Past Visit", href: "backfill.html" },
+        { text: "Products", href: "products.html" },
+        { text: "Reports", href: "reports.html" }
     ],
     applicator: [
         { text: "My Route", href: "route.html" }

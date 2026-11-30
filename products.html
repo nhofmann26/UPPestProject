@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - Products</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header id="header"></header>
+
+    <main>
+        <h2>Products</h2>
+        <div id="products"></div>
+
+        <!-- Add / edit form -->
+        <div class="card" id="product-form">
+            <h3 id="form-title">Add a Product</h3>
+            <label for="name">Name</label>
+            <input type="text" id="name">
+            <label for="epa_reg_number">EPA Reg. No.</label>
+            <input type="text" id="epa_reg_number">
+            <label for="unit">Unit (oz, block, can...)</label>
+            <input type="text" id="unit" value="oz">
+            <label for="mix_rate">Mix rate (unit per gallon of spray) - leave blank if used as-is</label>
+            <input type="number" id="mix_rate" step="0.001" min="0">
+            <div id="starting-stock">
+                <label for="quantity_on_hand">Starting stock</label>
+                <input type="number" id="quantity_on_hand" step="0.01" min="0">
+            </div>
+            <label for="reorder_level">Warn when stock is at or below</label>
+            <input type="number" id="reorder_level" step="0.01" min="0">
+            <label class="inline"><input type="checkbox" id="active" checked> Active (shows in dropdowns)</label>
+            <p id="message" class="error"></p>
+            <button onclick="saveProduct()">Save Product</button>
+            <button class="secondary" onclick="clearForm()">Cancel</button>
+        </div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        let products = [];
+        let editingId = "";   // blank = adding a new product
+
+        startPage("manager").then(loadProducts);
+
+        function loadProducts() {
+            api("api/products.php?action=all").then(list => {
+                products = list;
+
+                let html = "";
+                products.forEach(p => {
+                    let low = p.active == 1 && parseFloat(p.quantity_on_hand) <= parseFloat(p.reorder_level);
+                    let rate = p.mix_rate !== null
+                        ? `${parseFloat(p.mix_rate)} ${esc(p.unit)}/gal`
+                        : "Used as-is";
+
+                    html += `
+                        <div class="card ${low ? "warning" : ""}">
+                            ${p.active == 0 ? `<span class="badge">inactive</span>` : ""}
+                            ${low ? `<span class="badge skipped">&#9888; Low stock</span>` : ""}
+                            <strong>${esc(p.name)}</strong><br>
+                            <span class="muted">EPA Reg. No. ${esc(p.epa_reg_number) || "not set"} &middot; ${rate}</span>
+                            <p><strong>On hand:</strong> ${parseFloat(p.quantity_on_hand)} ${esc(p.unit)}
+                               <span class="muted">(warn at ${parseFloat(p.reorder_level)})</span></p>
+
+                            <div class="restock">
+                                <input type="number" id="restock-${p.product_id}" step="0.01" min="0" placeholder="Amount received (${esc(p.unit)})">
+                                <button onclick="restock(${p.product_id})">Receive Stock</button>
+                            </div>
+                            <button class="secondary" onclick="editProduct(${p.product_id})">Edit</button>
+                        </div>
+                    `;
+                });
+                document.getElementById("products").innerHTML = html;
+            });
+        }
+
+        function restock(id) {
+            api("api/products.php?action=restock", {
+                product_id: id,
+                amount: document.getElementById("restock-" + id).value
+            }).then(result => {
+                if (result.error) {
+                    alert(result.error);
+                } else {
+                    loadProducts();
+                }
+            });
+        }
+
+        function editProduct(id) {
+            let p = products.find(p => p.product_id == id);
+            editingId = id;
+            document.getElementById("form-title").innerText = "Edit " + p.name;
+            document.getElementById("name").value = p.name;
+            document.getElementById("epa_reg_number").value = p.epa_reg_number ?? "";
+            document.getElementById("unit").value = p.unit;
+            document.getElementById("mix_rate").value = p.mix_rate !== null ? parseFloat(p.mix_rate) : "";
+            document.getElementById("reorder_level").value = parseFloat(p.reorder_level);
+            document.getElementById("active").checked = p.active == 1;
+            document.getElementById("starting-stock").style.display = "none";   // stock changes go through Receive Stock
+            document.getElementById("product-form").scrollIntoView();
+        }
+
+        function clearForm() {
+            editingId = "";
+            document.getElementById("form-title").innerText = "Add a Product";
+            ["name", "epa_reg_number", "mix_rate", "quantity_on_hand", "reorder_level"].forEach(id => {
+                document.getElementById(id).value = "";
+            });
+            document.getElementById("unit").value = "oz";
+            document.getElementById("active").checked = true;
+            document.getElementById("starting-stock").style.display = "block";
+            document.getElementById("message").innerText = "";
+        }
+
+        function saveProduct() {
+            api("api/products.php?action=save", {
+                product_id: editingId,
+                name: document.getElementById("name").value,
+                epa_reg_number: document.getElementById("epa_reg_number").value,
+                unit: document.getElementById("unit").value,
+                mix_rate: document.getElementById("mix_rate").value,
+                quantity_on_hand: document.getElementById("quantity_on_hand").value,
+                reorder_level: document.getElementById("reorder_level").value,
+                active: document.getElementById("active").checked
+            }).then(result => {
+                if (result.error) {
+                    document.getElementById("message").innerText = result.error;
+                } else {
+                    clearForm();
+                    loadProducts();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -210,6 +210,80 @@ label.inline input {
     padding: 4px 0;
 }
 
+/* Receive stock: amount box + button on one line */
+.restock {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+}
+
+.restock button {
+    white-space: nowrap;
+}
+
+/* Reports: date range row */
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: flex-end;
+}
+
+.filters label {
+    margin-top: 0;
+}
+
+.button-link {
+    display: inline-block;
+    background-color: #1f4d3a;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    padding: 11px 18px;
+}
+
+/* Reports: headline number tiles */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.stat {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 15px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+/* Reports: tables scroll sideways on a phone instead of squishing */
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    white-space: nowrap;
+}
+
+th {
+    color: #666;
+    font-size: 14px;
+}
+
 /* Small centered box, used by the login page */
 .narrow {
     max-width: 400px;
