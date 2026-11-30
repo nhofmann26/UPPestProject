@@ -11,16 +11,138 @@
 
     <main>
         <h2>Dashboard</h2>
-        <div class="card" id="welcome"></div>
+
+        <div class="card">
+            <h3 id="unassigned-title">Needs an Applicator</h3>
+            <div id="unassigned"></div>
+        </div>
+
+        <label for="date">Day</label>
+        <input type="date" id="date" onchange="loadDay()">
+
+        <h3 id="summary"></h3>
+        <div id="day"></div>
     </main>
 
     <script src="js/app.js"></script>
     <script>
-        startPage("manager").then(user => {
-            // Placeholder - today's jobs and assigning applicators go here next
-            document.getElementById("welcome").innerHTML =
-                `Welcome, ${esc(user.name)}. Manager tools coming next.`;
+        let applicators = [];   // for the "assign to" dropdowns
+
+        startPage("manager").then(() => {
+            document.getElementById("date").value = todayString();
+
+            api("api/employees.php?action=applicators").then(list => {
+                applicators = list;
+                loadAll();
+            });
         });
+
+        function loadAll() {
+            loadUnassigned();
+            loadDay();
+        }
+
+        // ---------- Visits with no applicator (from auto-reschedule) ----------
+        function loadUnassigned() {
+            api("api/jobs.php?action=unassigned").then(jobs => {
+                document.getElementById("unassigned-title").innerText = `Needs an Applicator (${jobs.length})`;
+
+                document.getElementById("unassigned").innerHTML = jobs.length === 0
+                    ? `<p class="muted">Every scheduled visit has an applicator.</p>`
+                    : jobs.map(jobRow).join("");
+            });
+        }
+
+        // ---------- One day, grouped by applicator ----------
+        function loadDay() {
+            let date = document.getElementById("date").value;
+
+            api("api/jobs.php?action=day&date=" + date).then(jobs => {
+                let done = jobs.filter(j => j.status === "completed").length;
+                document.getElementById("summary").innerText =
+                    `${formatDate(date)}: ${jobs.length} visits, ${done} completed`;
+
+                // Unassigned visits are already listed above, so only show assigned ones here
+                let html = "";
+                applicators.forEach(a => {
+                    let theirJobs = jobs.filter(j => j.employee_id == a.employee_id);
+
+                    html += `
+                        <div class="card">
+                            <h3>${esc(a.first_name)} ${esc(a.last_name)} (${theirJobs.length} stops)</h3>
+                            ${theirJobs.length === 0 ? `<p class="muted">No stops.</p>` : theirJobs.map(jobRow).join("")}
+                        </div>
+                    `;
+                });
+                document.getElementById("day").innerHTML = html;
+            });
+        }
+
+        // One visit. Scheduled visits get controls; finished ones are read-only.
+        function jobRow(job) {
+            let id = job.job_id;
+            let who = `
+                <a href="job.html?id=${id}"><strong>${esc(job.first_name)} ${esc(job.last_name)}</strong></a>
+                - ${esc(job.address)}, ${esc(job.city)}<br>
+                <span class="muted">${esc(job.services)}</span>
+            `;
+
+            if (job.status !== "scheduled") {
+                let time = job.status === "completed"
+                    ? `<br><span class="muted">${formatTime(job.start_time)} - ${formatTime(job.end_time)}</span>`
+                    : "";
+                return `
+                    <div class="job-row">
+                        <span class="badge ${job.status}">${job.status}</span>
+                        ${job.route_order ? "Stop " + job.route_order + ": " : ""}${who}${time}
+                    </div>
+                `;
+            }
+
+            let options = `<option value="">Unassigned</option>` + applicators.map(a => `
+                <option value="${a.employee_id}" ${a.employee_id == job.employee_id ? "selected" : ""}>
+                    ${esc(a.first_name)} ${esc(a.last_name)}
+                </option>
+            `).join("");
+
+            return `
+                <div class="job-row">
+                    <span class="badge scheduled">scheduled</span>
+                    ${who}
+                    <div class="assign-controls">
+                        <div>
+                            <label for="date-${id}">Date</label>
+                            <input type="date" id="date-${id}" value="${job.scheduled_date}">
+                        </div>
+                        <div>
+                            <label for="emp-${id}">Applicator</label>
+                            <select id="emp-${id}">${options}</select>
+                        </div>
+                        <div>
+                            <label for="order-${id}">Stop #</label>
+                            <input type="number" id="order-${id}" min="1" value="${job.route_order ?? ""}">
+                        </div>
+                    </div>
+                    <button onclick="saveJob(${id})">Save</button>
+                    <span id="msg-${id}" class="muted"></span>
+                </div>
+            `;
+        }
+
+        function saveJob(id) {
+            api("api/jobs.php?action=assign", {
+                job_id: id,
+                scheduled_date: document.getElementById("date-" + id).value,
+                employee_id: document.getElementById("emp-" + id).value,
+                route_order: document.getElementById("order-" + id).value
+            }).then(result => {
+                if (result.error) {
+                    document.getElementById("msg-" + id).innerText = result.error;
+                } else {
+                    loadAll();
+                }
+            });
+        }
     </script>
 </body>
 </html>

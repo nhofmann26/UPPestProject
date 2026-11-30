@@ -167,6 +167,29 @@ button:hover {
     margin-bottom: 10px;
 }
 
+/* One visit on the manager dashboard */
+.job-row {
+    border-bottom: 1px solid #eee;
+    padding: 10px 0;
+}
+
+.job-row:last-child {
+    border-bottom: none;
+}
+
+/* Date / applicator / stop # side by side on a computer, stacked on a phone */
+.assign-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 100px;
+    gap: 10px;
+}
+
+@media (max-width: 600px) {
+    .assign-controls {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Small centered box, used by the login page */
 .narrow {
     max-width: 400px;

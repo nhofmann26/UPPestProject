@@ -1,6 +1,9 @@
 <?php
 // ============================================================
 // Jobs (visits)
+//   GET  api/jobs.php?action=day&date=2026-12-01          (manager)
+//   GET  api/jobs.php?action=unassigned                   (manager)
+//   POST api/jobs.php?action=assign  {job_id, employee_id, scheduled_date, route_order}  (manager)
 //   GET  api/jobs.php?action=my_route&date=2026-12-01
 //   GET  api/jobs.php?action=get&id=8
 //   POST api/jobs.php?action=start   {job_id}
@@ -105,7 +108,70 @@ function schedule_next_visits($job) {
 }
 
 
-if ($action === "my_route") {
+// List of jobs for the manager screens, with customer, address, applicator and services.
+// $where is the SQL condition, $types and $params are for bind_param.
+function list_jobs($where, $types, $params) {
+    global $conn;
+
+    $stmt = $conn->prepare("
+        SELECT j.job_id, j.scheduled_date, j.route_order, j.status, j.employee_id,
+               j.start_time, j.end_time,
+               c.first_name, c.last_name, p.address, p.city,
+               e.first_name AS emp_first, e.last_name AS emp_last,
+               GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS services
+        FROM jobs j
+        JOIN properties p ON p.property_id = j.property_id
+        JOIN customers c ON c.customer_id = p.customer_id
+        LEFT JOIN employees e ON e.employee_id = j.employee_id
+        LEFT JOIN job_services js ON js.job_id = j.job_id
+        LEFT JOIN treatment_types t ON t.type_id = js.type_id
+        WHERE $where
+        GROUP BY j.job_id, p.property_id, c.customer_id, e.employee_id
+        ORDER BY j.scheduled_date, e.last_name, j.route_order IS NULL, j.route_order
+    ");
+    $stmt->bind_param($types, ...$params);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+
+if ($action === "day") {
+    // Manager: every job on one day
+    require_manager();
+    $date = $_GET["date"] ?? date("Y-m-d");
+    send(list_jobs("j.scheduled_date = ?", "s", [$date]));
+
+} elseif ($action === "unassigned") {
+    // Manager: scheduled visits with no applicator yet (any date)
+    require_manager();
+    $status = "scheduled";
+    send(list_jobs("j.employee_id IS NULL AND j.status = ?", "s", [$status]));
+
+} elseif ($action === "assign") {
+    // Manager: set the applicator, date and stop number for a visit
+    require_manager();
+    $data = get_json();
+    $job = find_job(intval($data["job_id"] ?? 0));
+
+    if ($job["status"] !== "scheduled") {
+        send(["error" => "Only scheduled visits can be changed"]);
+    }
+
+    $employee_id = ($data["employee_id"] ?? "") === "" ? null : intval($data["employee_id"]);
+    $route_order = ($data["route_order"] ?? "") === "" ? null : intval($data["route_order"]);
+    $date = $data["scheduled_date"] ?? "";
+
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        send(["error" => "Pick a valid date"]);
+    }
+
+    $stmt = $conn->prepare("UPDATE jobs SET employee_id = ?, scheduled_date = ?, route_order = ? WHERE job_id = ?");
+    $stmt->bind_param("isii", $employee_id, $date, $route_order, $job["job_id"]);
+    $stmt->execute();
+
+    send(["message" => "Saved"]);
+
+} elseif ($action === "my_route") {
     // The logged-in applicator's visits for one day, in route order
     $date = $_GET["date"] ?? date("Y-m-d");
 
