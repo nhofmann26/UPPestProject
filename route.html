@@ -11,16 +11,61 @@
 
     <main>
         <h2>My Route</h2>
-        <div class="card" id="welcome"></div>
+
+        <label for="date">Day</label>
+        <input type="date" id="date" onchange="loadRoute()">
+
+        <h3 id="summary"></h3>
+        <div id="stops"></div>
     </main>
 
     <script src="js/app.js"></script>
     <script>
-        startPage("applicator").then(user => {
-            // Placeholder - today's stops in route order go here next
-            document.getElementById("welcome").innerHTML =
-                `Welcome, ${esc(user.name)}. Your route for today will show here.`;
+        startPage("applicator").then(() => {
+            document.getElementById("date").value = todayString();
+            loadRoute();
         });
+
+        function loadRoute() {
+            let date = document.getElementById("date").value;
+
+            api("api/jobs.php?action=my_route&date=" + date).then(stops => {
+                if (stops.error) {
+                    document.getElementById("stops").innerHTML = `<p class="error">${esc(stops.error)}</p>`;
+                    return;
+                }
+
+                let done = stops.filter(s => s.status === "completed").length;
+                document.getElementById("summary").innerText =
+                    `${formatDate(date)}: ${done} of ${stops.length} stops done`;
+
+                if (stops.length === 0) {
+                    document.getElementById("stops").innerHTML = `<div class="card">No stops on this day.</div>`;
+                    return;
+                }
+
+                let html = "";
+                stops.forEach(stop => {
+                    let time = "";
+                    if (stop.status === "completed") {
+                        time = `${formatTime(stop.start_time)} - ${formatTime(stop.end_time)}`;
+                    } else if (stop.start_time) {
+                        time = `Started ${formatTime(stop.start_time)}`;
+                    }
+
+                    html += `
+                        <a class="card card-link" href="job.html?id=${stop.job_id}">
+                            <span class="badge ${stop.status}">${stop.status}</span>
+                            <strong>${stop.route_order ? "Stop " + stop.route_order + ": " : ""}${esc(stop.first_name)} ${esc(stop.last_name)}</strong><br>
+                            ${esc(stop.address)}, ${esc(stop.city)}<br>
+                            <span class="muted">${esc(stop.services)}</span>
+                            ${time ? `<br><span class="muted">${time}</span>` : ""}
+                        </a>
+                    `;
+                });
+                document.getElementById("stops").innerHTML = html;
+            });
+        }
     </script>
 </body>
 </html>

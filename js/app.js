@@ -35,6 +35,34 @@ function esc(text) {
     return div.innerHTML;
 }
 
+// Today's date as "2026-12-01" (local time, for date inputs and API calls)
+function todayString() {
+    let d = new Date();
+    let month = String(d.getMonth() + 1).padStart(2, "0");
+    let day = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${month}-${day}`;
+}
+
+// "2026-12-01 08:05:00" -> "8:05 AM"
+function formatTime(dateTime) {
+    if (!dateTime) return "";
+    return new Date(dateTime.replace(" ", "T"))
+        .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+// "2026-12-01" -> "Tue, Dec 1, 2026"
+function formatDate(date) {
+    if (!date) return "";
+    return new Date(date + "T00:00:00")
+        .toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
+
+// Link that opens a property's address in Google Maps
+function mapLink(property) {
+    let address = `${property.address}, ${property.city}, ${property.state} ${property.zip}`;
+    return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
+}
+
 // The first page each role sees after logging in
 function homePage(role) {
     return role === "manager" ? "dashboard.html" : "route.html";

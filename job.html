@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - Visit</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header id="header"></header>
+
+    <main>
+        <p><a id="back" href="route.html">&larr; Back</a></p>
+        <div id="info"></div>
+        <div id="work"></div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        let jobId = new URLSearchParams(window.location.search).get("id");
+        let visit = null;      // everything from api/jobs.php?action=get
+        let products = [];     // product list for the dropdowns
+
+        startPage().then(user => {
+            document.getElementById("back").href = homePage(user.role);
+            loadVisit();
+        });
+
+        function loadVisit() {
+            Promise.all([
+                api("api/jobs.php?action=get&id=" + jobId),
+                api("api/products.php?action=list")
+            ]).then(([visitData, productData]) => {
+                if (visitData.error) {
+                    document.getElementById("info").innerHTML = `<p class="error">${esc(visitData.error)}</p>`;
+                    return;
+                }
+                visit = visitData;
+                products = productData;
+                showInfo();
+                showWork();
+            });
+        }
+
+        // ---------- Top card: who, where, what ----------
+        function showInfo() {
+            let p = visit.property;
+            let a = visit.applicator;
+            let serviceNames = visit.services.map(s => esc(s.name)).join(", ");
+
+            document.getElementById("info").innerHTML = `
+                <div class="card">
+                    <span class="badge ${visit.job.status}">${visit.job.status}</span>
+                    <h2>${esc(p.first_name)} ${esc(p.last_name)}</h2>
+                    <a href="${mapLink(p)}" target="_blank">${esc(p.address)}, ${esc(p.city)}</a><br>
+                    ${p.phone ? `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a><br>` : ""}
+                    ${p.notes ? `<p class="note">${esc(p.notes)}</p>` : ""}
+                    <p>
+                        <strong>Date:</strong> ${formatDate(visit.job.scheduled_date)}<br>
+                        <strong>Services:</strong> ${serviceNames}<br>
+                        <strong>Applicator:</strong>
+                        ${a ? `${esc(a.first_name)} ${esc(a.last_name)} (Cert # ${esc(a.certification_number)})` : "Not assigned"}
+                    </p>
+                </div>
+            `;
+        }
+
+        // ---------- Bottom: start button, the form, or the saved record ----------
+        function showWork() {
+            let job = visit.job;
+
+            if (job.status === "completed") {
+                showRecord();
+            } else if (job.status === "skipped") {
+                document.getElementById("work").innerHTML = `<div class="card">This visit was skipped.</div>`;
+            } else if (!job.start_time) {
+                document.getElementById("work").innerHTML = `
+                    <button class="full-width big-button" onclick="startVisit()">Start Visit</button>
+                `;
+            } else {
+                showForm();
+            }
+        }
+
+        function startVisit() {
+            api("api/jobs.php?action=start", { job_id: jobId }).then(result => {
+                if (result.error) {
+                    alert(result.error);
+                }
+                loadVisit();
+            });
+        }
+
+        // The finished application record (read-only)
+        function showRecord() {
+            let job = visit.job;
+            let html = `
+                <div class="card">
+                    <h3>Application Record</h3>
+                    <strong>Time:</strong> ${formatTime(job.start_time)} - ${formatTime(job.end_time)}<br>
+                    <strong>Weather:</strong>
+                    ${job.temperature_f ?? "-"}&deg;F, wind ${job.wind_mph ?? "-"} mph, ${esc(job.conditions) || "-"}
+                    ${job.notes ? `<p>${esc(job.notes)}</p>` : ""}
+                </div>
+            `;
+
+            visit.services.forEach(service => {
+                let used = visit.products_used.filter(u => u.job_service_id == service.job_service_id);
+                let lines = used.map(u => {
+                    let amount = `${parseFloat(u.amount_used)} ${esc(u.unit)}`;
+                    return u.gallons_applied !== null
+                        ? `${esc(u.name)}: ${parseFloat(u.gallons_applied)} gal sprayed (${amount} concentrate)`
+                        : `${esc(u.name)}: ${amount}`;
+                }).join("<br>");
+
+                html += `
+                    <div class="card">
+                        <h3>${esc(service.name)}</h3>
+                        ${lines || "No products recorded"}
+                        ${service.notes ? `<p>${esc(service.notes)}</p>` : ""}
+                    </div>
+                `;
+            });
+
+            document.getElementById("work").innerHTML = html;
+        }
+
+        // ---------- The record-visit form ----------
+        // Time is entered once for the whole visit (by Start/Finish),
+        // then each service gets its own product rows.
+        function showForm() {
+            let html = `
+                <div class="card">
+                    <strong>Started:</strong> ${formatTime(visit.job.start_time)}
+                </div>
+            `;
+
+            visit.services.forEach(service => {
+                html += `
+                    <div class="card">
+                        <h3>${esc(service.name)}</h3>
+                        <div id="rows-${service.job_service_id}"></div>
+                        <button type="button" class="secondary" onclick="addRow(${service.job_service_id})">+ Add product</button>
+                        <label>Notes for ${esc(service.name)}</label>
+                        <textarea id="notes-${service.job_service_id}" rows="2"></textarea>
+                    </div>
+                `;
+            });
+
+            html += `
+                <div class="card">
+                    <h3>Weather</h3>
+                    <label for="temperature">Temperature (&deg;F)</label>
+                    <input type="number" id="temperature" step="1">
+                    <label for="wind">Wind (mph)</label>
+                    <input type="number" id="wind" step="1" min="0">
+                    <label for="conditions">Conditions</label>
+                    <select id="conditions">
+                        <option value="">Choose...</option>
+                        <option>Sunny</option>
+                        <option>Partly cloudy</option>
+                        <option>Cloudy</option>
+                        <option>Light rain</option>
+                        <option>Indoors</option>
+                    </select>
+                    <label for="visit-notes">Visit notes</label>
+                    <textarea id="visit-notes" rows="2"></textarea>
+                </div>
+                <p id="message" class="error"></p>
+                <button class="full-width big-button" onclick="finishVisit()">Finish Visit</button>
+            `;
+
+            document.getElementById("work").innerHTML = html;
+
+            // Start every service with one product row
+            visit.services.forEach(service => addRow(service.job_service_id));
+        }
+
+        // One product line: product dropdown + amount box
+        function addRow(serviceId) {
+            let options = products
+                .map(p => `<option value="${p.product_id}">${esc(p.name)}</option>`)
+                .join("");
+
+            document.getElementById("rows-" + serviceId).insertAdjacentHTML("beforeend", `
+                <div class="product-row">
+                    <label>Product</label>
+                    <select class="product" onchange="updateRow(this.parentElement)">${options}</select>
+                    <label class="amount-label"></label>
+                    <input type="number" class="amount" step="0.01" min="0" oninput="updateRow(this.parentElement)">
+                    <div class="calc muted"></div>
+                    <button type="button" class="link-button" onclick="this.parentElement.remove()">Remove</button>
+                </div>
+            `);
+
+            let rows = document.getElementById("rows-" + serviceId).querySelectorAll(".product-row");
+            updateRow(rows[rows.length - 1]);
+        }
+
+        // Change the label, and show the concentrate math as they type
+        function updateRow(row) {
+            let product = products.find(p => p.product_id == row.querySelector(".product").value);
+            let amount = parseFloat(row.querySelector(".amount").value);
+
+            if (product.mix_rate !== null) {
+                row.querySelector(".amount-label").innerText = "Gallons sprayed";
+                row.querySelector(".calc").innerText = amount > 0
+                    ? `= ${(amount * product.mix_rate).toFixed(2)} ${product.unit} concentrate (${parseFloat(product.mix_rate)} ${product.unit}/gal)`
+                    : "";
+            } else {
+                row.querySelector(".amount-label").innerText = `Amount used (${product.unit})`;
+                row.querySelector(".calc").innerText = "";
+            }
+        }
+
+        function finishVisit() {
+            let services = visit.services.map(service => {
+                let rows = document.getElementById("rows-" + service.job_service_id).querySelectorAll(".product-row");
+                let used = [];
+
+                rows.forEach(row => {
+                    let product = products.find(p => p.product_id == row.querySelector(".product").value);
+                    let amount = row.querySelector(".amount").value;
+                    if (amount === "") return;   // skip empty rows
+
+                    if (product.mix_rate !== null) {
+                        used.push({ product_id: product.product_id, gallons_applied: amount });
+                    } else {
+                        used.push({ product_id: product.product_id, amount_used: amount });
+                    }
+                });
+
+                return {
+                    job_service_id: service.job_service_id,
+                    notes: document.getElementById("notes-" + service.job_service_id).value,
+                    products: used
+                };
+            });
+
+            if (!confirm("Finish this visit? The end time will be recorded now.")) {
+                return;
+            }
+
+            api("api/jobs.php?action=finish", {
+                job_id: jobId,
+                temperature_f: document.getElementById("temperature").value,
+                wind_mph: document.getElementById("wind").value,
+                conditions: document.getElementById("conditions").value,
+                notes: document.getElementById("visit-notes").value,
+                services: services
+            }).then(result => {
+                if (result.error) {
+                    document.getElementById("message").innerText = result.error;
+                } else {
+                    alert(result.message);
+                    loadVisit();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
