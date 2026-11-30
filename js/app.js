@@ -6,7 +6,8 @@
 // Menu links for each role. Add new pages here as they are built.
 const MENU = {
     manager: [
-        { text: "Dashboard", href: "dashboard.html" }
+        { text: "Dashboard", href: "dashboard.html" },
+        { text: "Customers", href: "customers.html" }
     ],
     applicator: [
         { text: "My Route", href: "route.html" }

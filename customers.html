@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - Customers</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header id="header"></header>
+
+    <main>
+        <h2>Customers</h2>
+
+        <label for="search">Search by name, phone or address</label>
+        <input type="text" id="search" oninput="loadCustomers()">
+
+        <button class="secondary" onclick="toggleAddForm()">+ Add Customer</button>
+
+        <!-- Hidden until "+ Add Customer" is clicked -->
+        <div class="card" id="add-form" style="display: none;">
+            <h3>New Customer</h3>
+            <label for="first_name">First name</label>
+            <input type="text" id="first_name">
+            <label for="last_name">Last name</label>
+            <input type="text" id="last_name">
+            <label for="phone">Phone</label>
+            <input type="tel" id="phone">
+            <label for="email">Email</label>
+            <input type="email" id="email">
+            <label for="notes">Notes</label>
+            <textarea id="notes" rows="2"></textarea>
+            <p id="message" class="error"></p>
+            <button onclick="addCustomer()">Save and add a property</button>
+        </div>
+
+        <h3 id="count"></h3>
+        <div id="customers"></div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        startPage("manager").then(loadCustomers);
+
+        function loadCustomers() {
+            let search = document.getElementById("search").value;
+
+            api("api/customers.php?action=list&search=" + encodeURIComponent(search)).then(customers => {
+                document.getElementById("count").innerText = `${customers.length} customers`;
+
+                let html = "";
+                customers.forEach(c => {
+                    html += `
+                        <a class="card card-link" href="customer.html?id=${c.customer_id}">
+                            <strong>${esc(c.last_name)}, ${esc(c.first_name)}</strong><br>
+                            ${esc(c.phone)}<br>
+                            <span class="muted">${c.property_count} ${c.property_count == 1 ? "property" : "properties"}</span>
+                        </a>
+                    `;
+                });
+                document.getElementById("customers").innerHTML = html || `<p class="muted">No customers found.</p>`;
+            });
+        }
+
+        function toggleAddForm() {
+            let form = document.getElementById("add-form");
+            form.style.display = form.style.display === "none" ? "block" : "none";
+        }
+
+        function addCustomer() {
+            api("api/customers.php?action=save", {
+                first_name: document.getElementById("first_name").value,
+                last_name: document.getElementById("last_name").value,
+                phone: document.getElementById("phone").value,
+                email: document.getElementById("email").value,
+                notes: document.getElementById("notes").value
+            }).then(result => {
+                if (result.error) {
+                    document.getElementById("message").innerText = result.error;
+                } else {
+                    // Go straight to their page to add a property
+                    window.location.href = "customer.html?id=" + result.customer_id + "#new-property";
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - Customer</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header id="header"></header>
+
+    <main>
+        <p><a href="customers.html">&larr; All customers</a></p>
+
+        <!-- Customer details (always editable) -->
+        <div class="card">
+            <h2 id="customer-name"></h2>
+            <label for="first_name">First name</label>
+            <input type="text" id="first_name">
+            <label for="last_name">Last name</label>
+            <input type="text" id="last_name">
+            <label for="phone">Phone</label>
+            <input type="tel" id="phone">
+            <label for="email">Email</label>
+            <input type="email" id="email">
+            <label for="notes">Notes</label>
+            <textarea id="notes" rows="2"></textarea>
+            <button onclick="saveCustomer()">Save Customer</button>
+            <span id="customer-message" class="muted"></span>
+        </div>
+
+        <h3>Properties</h3>
+        <div id="properties"></div>
+
+        <!-- Add / edit property form -->
+        <div class="card" id="property-form">
+            <h3 id="property-form-title">Add a Property</h3>
+            <label for="address">Address</label>
+            <input type="text" id="address">
+            <label for="city">City</label>
+            <input type="text" id="city">
+            <label for="state">State</label>
+            <input type="text" id="state" maxlength="2" value="WI">
+            <label for="zip">Zip</label>
+            <input type="text" id="zip">
+            <label for="lot_size_sqft">Lot size (sq ft)</label>
+            <input type="number" id="lot_size_sqft" min="0">
+            <label for="property_notes">Notes (gate codes, pets...)</label>
+            <textarea id="property_notes" rows="2"></textarea>
+
+            <label>Services</label>
+            <div id="service-checkboxes"></div>
+
+            <p id="property-message" class="error"></p>
+            <button onclick="saveProperty()">Save Property</button>
+            <button class="secondary" onclick="clearPropertyForm()">Cancel</button>
+        </div>
+
+        <!-- Schedule a visit (shown when "Schedule visit" is clicked) -->
+        <div class="card" id="schedule-form" style="display: none;">
+            <h3 id="schedule-title">Schedule a Visit</h3>
+            <label for="schedule-date">Date</label>
+            <input type="date" id="schedule-date">
+            <label>Services for this visit</label>
+            <div id="schedule-services"></div>
+            <p id="schedule-message" class="error"></p>
+            <button onclick="scheduleVisit()">Schedule</button>
+            <button class="secondary" onclick="hideSchedule()">Cancel</button>
+        </div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        let customerId = new URLSearchParams(window.location.search).get("id");
+        let data = null;              // everything from api/customers.php?action=get
+        let editingPropertyId = "";   // blank = adding a new property
+        let schedulingPropertyId = "";
+
+        startPage("manager").then(loadCustomer);
+
+        function loadCustomer() {
+            api("api/customers.php?action=get&id=" + customerId).then(result => {
+                if (result.error) {
+                    document.querySelector("main").innerHTML = `<p class="error">${esc(result.error)}</p>`;
+                    return;
+                }
+                data = result;
+                showCustomer();
+                showProperties();
+                clearPropertyForm();
+
+                // Coming from "Add Customer": jump to the property form
+                if (window.location.hash === "#new-property") {
+                    document.getElementById("property-form").scrollIntoView();
+                }
+            });
+        }
+
+        // ---------- Customer ----------
+        function showCustomer() {
+            let c = data.customer;
+            document.getElementById("customer-name").innerText = `${c.first_name} ${c.last_name}`;
+            document.getElementById("first_name").value = c.first_name;
+            document.getElementById("last_name").value = c.last_name;
+            document.getElementById("phone").value = c.phone ?? "";
+            document.getElementById("email").value = c.email ?? "";
+            document.getElementById("notes").value = c.notes ?? "";
+        }
+
+        function saveCustomer() {
+            api("api/customers.php?action=save", {
+                customer_id: customerId,
+                first_name: document.getElementById("first_name").value,
+                last_name: document.getElementById("last_name").value,
+                phone: document.getElementById("phone").value,
+                email: document.getElementById("email").value,
+                notes: document.getElementById("notes").value
+            }).then(result => {
+                document.getElementById("customer-message").innerText = result.error || "Saved";
+                if (!result.error) loadCustomer();
+            });
+        }
+
+        // ---------- Property cards ----------
+        function showProperties() {
+            if (data.properties.length === 0) {
+                document.getElementById("properties").innerHTML = `<p class="muted">No properties yet. Add one below.</p>`;
+                return;
+            }
+
+            let html = "";
+            data.properties.forEach(p => {
+                let services = data.services
+                    .filter(s => s.property_id == p.property_id)
+                    .map(s => `${esc(s.name)}${s.auto_reschedule == 1 ? " (auto)" : ""}`)
+                    .join(", ");
+
+                let visits = data.jobs
+                    .filter(j => j.property_id == p.property_id)
+                    .map(j => `
+                        <a href="job.html?id=${j.job_id}">${formatDate(j.scheduled_date)}</a>
+                        <span class="badge ${j.status}">${j.status}</span>
+                        <span class="muted">${esc(j.service_names)}</span>
+                    `)
+                    .join("<br>");
+
+                html += `
+                    <div class="card">
+                        <strong>${esc(p.address)}, ${esc(p.city)}, ${esc(p.state)} ${esc(p.zip)}</strong><br>
+                        <span class="muted">${p.lot_size_sqft ? Number(p.lot_size_sqft).toLocaleString() + " sq ft" : "Lot size not set"}</span>
+                        ${p.notes ? `<p class="note">${esc(p.notes)}</p>` : ""}
+                        <p><strong>Services:</strong> ${services || "None"}</p>
+                        <button class="secondary" onclick="editProperty(${p.property_id})">Edit</button>
+                        <button class="secondary" onclick="showSchedule(${p.property_id})">Schedule visit</button>
+                        <h4>Visits</h4>
+                        ${visits || `<span class="muted">No visits yet.</span>`}
+                    </div>
+                `;
+            });
+            document.getElementById("properties").innerHTML = html;
+        }
+
+        // ---------- Add / edit property ----------
+        // Each service type gets: [x] signed up   [x] auto-reschedule
+        function showServiceCheckboxes(propertyId) {
+            let html = "";
+            data.treatment_types.forEach(t => {
+                let current = data.services.find(s => s.property_id == propertyId && s.type_id == t.type_id);
+                let signedUp = current ? "checked" : "";
+                let auto = (!current || current.auto_reschedule == 1) ? "checked" : "";   // new sign-ups default to auto
+                let oneTime = t.interval_days === null;
+
+                html += `
+                    <div class="service-option">
+                        <label class="inline">
+                            <input type="checkbox" class="service" value="${t.type_id}" ${signedUp}> ${esc(t.name)}
+                        </label>
+                        ${oneTime
+                            ? `<span class="muted">one-time</span>`
+                            : `<label class="inline muted">
+                                   <input type="checkbox" class="auto" data-type="${t.type_id}" ${auto}>
+                                   Auto-reschedule every ${t.interval_days} days
+                               </label>`}
+                    </div>
+                `;
+            });
+            document.getElementById("service-checkboxes").innerHTML = html;
+        }
+
+        function editProperty(propertyId) {
+            let p = data.properties.find(p => p.property_id == propertyId);
+            editingPropertyId = propertyId;
+
+            document.getElementById("property-form-title").innerText = "Edit Property";
+            document.getElementById("address").value = p.address;
+            document.getElementById("city").value = p.city;
+            document.getElementById("state").value = p.state;
+            document.getElementById("zip").value = p.zip;
+            document.getElementById("lot_size_sqft").value = p.lot_size_sqft ?? "";
+            document.getElementById("property_notes").value = p.notes ?? "";
+            showServiceCheckboxes(propertyId);
+
+            document.getElementById("property-form").scrollIntoView();
+        }
+
+        function clearPropertyForm() {
+            editingPropertyId = "";
+            document.getElementById("property-form-title").innerText = "Add a Property";
+            ["address", "city", "zip", "lot_size_sqft", "property_notes"].forEach(id => {
+                document.getElementById(id).value = "";
+            });
+            document.getElementById("state").value = "WI";
+            document.getElementById("property-message").innerText = "";
+            showServiceCheckboxes(null);
+        }
+
+        function saveProperty() {
+            let services = [];
+            document.querySelectorAll("#service-checkboxes .service:checked").forEach(box => {
+                let autoBox = document.querySelector(`#service-checkboxes .auto[data-type="${box.value}"]`);
+                services.push({
+                    type_id: box.value,
+                    auto_reschedule: autoBox ? autoBox.checked : false
+                });
+            });
+
+            api("api/properties.php?action=save", {
+                property_id: editingPropertyId,
+                customer_id: customerId,
+                address: document.getElementById("address").value,
+                city: document.getElementById("city").value,
+                state: document.getElementById("state").value,
+                zip: document.getElementById("zip").value,
+                lot_size_sqft: document.getElementById("lot_size_sqft").value,
+                notes: document.getElementById("property_notes").value,
+                services: services
+            }).then(result => {
+                if (result.error) {
+                    document.getElementById("property-message").innerText = result.error;
+                } else {
+                    loadCustomer();
+                }
+            });
+        }
+
+        // ---------- Schedule a visit ----------
+        function showSchedule(propertyId) {
+            let p = data.properties.find(p => p.property_id == propertyId);
+            schedulingPropertyId = propertyId;
+
+            document.getElementById("schedule-title").innerText = "Schedule a Visit: " + p.address;
+            document.getElementById("schedule-date").value = todayString();
+            document.getElementById("schedule-message").innerText = "";
+
+            // Pre-check the services this property is signed up for
+            let html = "";
+            data.treatment_types.forEach(t => {
+                let signedUp = data.services.some(s => s.property_id == propertyId && s.type_id == t.type_id);
+                html += `
+                    <label class="inline service-option">
+                        <input type="checkbox" class="schedule-type" value="${t.type_id}" ${signedUp ? "checked" : ""}> ${esc(t.name)}
+                    </label>
+                `;
+            });
+            document.getElementById("schedule-services").innerHTML = html;
+
+            let form = document.getElementById("schedule-form");
+            form.style.display = "block";
+            form.scrollIntoView();
+        }
+
+        function hideSchedule() {
+            document.getElementById("schedule-form").style.display = "none";
+        }
+
+        function scheduleVisit() {
+            let typeIds = [];
+            document.querySelectorAll(".schedule-type:checked").forEach(box => typeIds.push(box.value));
+
+            api("api/properties.php?action=schedule", {
+                property_id: schedulingPropertyId,
+                scheduled_date: document.getElementById("schedule-date").value,
+                type_ids: typeIds
+            }).then(result => {
+                if (result.error) {
+                    document.getElementById("schedule-message").innerText = result.error;
+                } else {
+                    alert(result.message);
+                    hideSchedule();
+                    loadCustomer();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

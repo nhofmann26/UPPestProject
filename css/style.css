@@ -190,6 +190,26 @@ button:hover {
     }
 }
 
+/* Checkbox + text on one line (labels are normally full-width) */
+label.inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: normal;
+    margin: 6px 15px 6px 0;
+}
+
+label.inline input {
+    width: auto;
+    margin: 0;
+}
+
+.service-option {
+    display: block;
+    border-bottom: 1px solid #f0f0f0;
+    padding: 4px 0;
+}
+
 /* Small centered box, used by the login page */
 .narrow {
     max-width: 400px;
