@@ -4,6 +4,9 @@
 //   GET  api/jobs.php?action=day&date=2026-12-01          (manager)
 //   GET  api/jobs.php?action=unassigned                   (manager)
 //   POST api/jobs.php?action=assign  {job_id, employee_id, scheduled_date, route_order}  (manager)
+//   GET  api/jobs.php?action=backfill_options             (manager)
+//   POST api/jobs.php?action=backfill  {property_id, employee_id, date, start, end, weather...,
+//                                       services: [{type_id, notes, products: [...]}]}  (manager)
 //   GET  api/jobs.php?action=my_route&date=2026-12-01
 //   GET  api/jobs.php?action=get&id=8
 //   POST api/jobs.php?action=start   {job_id}
@@ -108,6 +111,49 @@ function schedule_next_visits($job) {
 }
 
 
+// Save the products used for one service on a visit.
+// Mixed products: concentrate = gallons x mix rate, calculated here (not trusted from the page).
+// As-is products (bait, aerosol): the amount is saved and gallons stay empty.
+// $use_stock = true takes the amount out of inventory (not for old visits being backfilled).
+// Throws an Exception on bad input, so the caller's transaction rolls back.
+function save_products($job_service_id, $products, $use_stock) {
+    global $conn;
+
+    $get_product = $conn->prepare("SELECT mix_rate FROM products WHERE product_id = ? AND active = 1");
+    $save_used   = $conn->prepare("INSERT INTO service_products (job_service_id, product_id, gallons_applied, amount_used) VALUES (?, ?, ?, ?)");
+    $take_stock  = $conn->prepare("UPDATE products SET quantity_on_hand = quantity_on_hand - ? WHERE product_id = ?");
+
+    foreach ($products as $used) {
+        $product_id = intval($used["product_id"] ?? 0);
+        $get_product->bind_param("i", $product_id);
+        $get_product->execute();
+        $product = $get_product->get_result()->fetch_assoc();
+        if (!$product) {
+            throw new Exception("Unknown product");
+        }
+
+        if ($product["mix_rate"] !== null) {
+            $gallons = floatval($used["gallons_applied"] ?? 0);
+            $amount = round($gallons * $product["mix_rate"], 2);
+        } else {
+            $gallons = null;
+            $amount = floatval($used["amount_used"] ?? 0);
+        }
+        if ($amount <= 0) {
+            throw new Exception("Every product needs an amount greater than 0");
+        }
+
+        $save_used->bind_param("iidd", $job_service_id, $product_id, $gallons, $amount);
+        $save_used->execute();
+
+        if ($use_stock) {
+            $take_stock->bind_param("di", $amount, $product_id);
+            $take_stock->execute();
+        }
+    }
+}
+
+
 // List of jobs for the manager screens, with customer, address, applicator and services.
 // $where is the SQL condition, $types and $params are for bind_param.
 function list_jobs($where, $types, $params) {
@@ -170,6 +216,88 @@ if ($action === "day") {
     $stmt->execute();
 
     send(["message" => "Saved"]);
+
+} elseif ($action === "backfill_options") {
+    // Manager: everything the "Log Past Visit" form needs, in one call
+    require_manager();
+
+    $properties = $conn->query("
+        SELECT p.property_id, p.address, p.city, c.first_name, c.last_name,
+               GROUP_CONCAT(ps.type_id) AS type_ids
+        FROM properties p
+        JOIN customers c ON c.customer_id = p.customer_id
+        LEFT JOIN property_services ps ON ps.property_id = p.property_id AND ps.active = 1
+        GROUP BY p.property_id, c.customer_id
+        ORDER BY c.last_name, c.first_name, p.address
+    ")->fetch_all(MYSQLI_ASSOC);
+
+    send([
+        "properties" => $properties,
+        "treatment_types" => $conn->query("SELECT type_id, name FROM treatment_types WHERE active = 1 ORDER BY name")->fetch_all(MYSQLI_ASSOC),
+        "applicators" => $conn->query("SELECT employee_id, first_name, last_name, certification_number FROM employees WHERE active = 1 ORDER BY last_name")->fetch_all(MYSQLI_ASSOC),
+        "products" => $conn->query("SELECT product_id, name, unit, mix_rate FROM products WHERE active = 1 ORDER BY name")->fetch_all(MYSQLI_ASSOC)
+    ]);
+
+} elseif ($action === "backfill") {
+    // Manager: save a visit that already happened, all at once.
+    // It is saved as completed. It does NOT take product out of current
+    // inventory and does NOT auto-reschedule, because it's old history.
+    require_manager();
+    $data = get_json();
+
+    $property_id = intval($data["property_id"] ?? 0);
+    $employee_id = intval($data["employee_id"] ?? 0);
+    $date        = $data["date"] ?? "";
+    $start       = $data["start"] ?? "";
+    $end         = $data["end"] ?? "";
+    $temperature = ($data["temperature_f"] ?? "") === "" ? null : floatval($data["temperature_f"]);
+    $wind        = ($data["wind_mph"] ?? "") === "" ? null : floatval($data["wind_mph"]);
+    $conditions  = trim($data["conditions"] ?? "");
+    $notes       = trim($data["notes"] ?? "");
+    $services    = $data["services"] ?? [];
+
+    if ($property_id === 0)  send(["error" => "Pick a property"]);
+    if ($employee_id === 0)  send(["error" => "Pick the applicator (needed for the record)"]);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) send(["error" => "Pick a valid date"]);
+    if ($date > date("Y-m-d")) send(["error" => "Past visits can't be in the future"]);
+    if (!preg_match('/^\d{2}:\d{2}$/', $start) || !preg_match('/^\d{2}:\d{2}$/', $end)) {
+        send(["error" => "Start and end times are required"]);
+    }
+    if ($end <= $start) send(["error" => "End time must be after start time"]);
+    if (count($services) === 0) send(["error" => "Check at least one service"]);
+
+    $start_time = "$date $start:00";
+    $end_time   = "$date $end:00";
+
+    $conn->begin_transaction();
+    try {
+        $stmt = $conn->prepare("
+            INSERT INTO jobs (property_id, employee_id, scheduled_date, status, start_time, end_time,
+                              temperature_f, wind_mph, conditions, notes)
+            VALUES (?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?)
+        ");
+        $stmt->bind_param("iisssddss", $property_id, $employee_id, $date, $start_time, $end_time,
+                          $temperature, $wind, $conditions, $notes);
+        $stmt->execute();
+        $job_id = $conn->insert_id;
+
+        $add_service = $conn->prepare("INSERT INTO job_services (job_id, type_id, notes) VALUES (?, ?, ?)");
+        foreach ($services as $service) {
+            $type_id = intval($service["type_id"] ?? 0);
+            $service_notes = trim($service["notes"] ?? "");
+            $add_service->bind_param("iis", $job_id, $type_id, $service_notes);
+            $add_service->execute();
+
+            save_products($conn->insert_id, $service["products"] ?? [], false);
+        }
+
+        $conn->commit();
+    } catch (Exception $e) {
+        $conn->rollback();
+        send(["error" => $e->getMessage()]);
+    }
+
+    send(["message" => "Past visit saved", "job_id" => $job_id]);
 
 } elseif ($action === "my_route") {
     // The logged-in applicator's visits for one day, in route order
@@ -296,10 +424,7 @@ if ($action === "day") {
         $stmt->execute();
 
         // 2. Each service and the products used for it
-        $get_product = $conn->prepare("SELECT mix_rate FROM products WHERE product_id = ? AND active = 1");
-        $save_note   = $conn->prepare("UPDATE job_services SET notes = ? WHERE job_service_id = ?");
-        $save_used   = $conn->prepare("INSERT INTO service_products (job_service_id, product_id, gallons_applied, amount_used) VALUES (?, ?, ?, ?)");
-        $use_stock   = $conn->prepare("UPDATE products SET quantity_on_hand = quantity_on_hand - ? WHERE product_id = ?");
+        $save_note = $conn->prepare("UPDATE job_services SET notes = ? WHERE job_service_id = ?");
 
         foreach ($data["services"] ?? [] as $service) {
             $service_id = intval($service["job_service_id"] ?? 0);
@@ -311,34 +436,7 @@ if ($action === "day") {
             $save_note->bind_param("si", $service_notes, $service_id);
             $save_note->execute();
 
-            foreach ($service["products"] ?? [] as $used) {
-                $product_id = intval($used["product_id"] ?? 0);
-                $get_product->bind_param("i", $product_id);
-                $get_product->execute();
-                $product = $get_product->get_result()->fetch_assoc();
-                if (!$product) {
-                    throw new Exception("Unknown product");
-                }
-
-                if ($product["mix_rate"] !== null) {
-                    // Mixed product: concentrate is calculated here, not trusted from the page
-                    $gallons = floatval($used["gallons_applied"] ?? 0);
-                    $amount = round($gallons * $product["mix_rate"], 2);
-                } else {
-                    // Used as-is (bait, aerosol): no gallons
-                    $gallons = null;
-                    $amount = floatval($used["amount_used"] ?? 0);
-                }
-                if ($amount <= 0) {
-                    throw new Exception("Every product needs an amount greater than 0");
-                }
-
-                $save_used->bind_param("iidd", $service_id, $product_id, $gallons, $amount);
-                $save_used->execute();
-
-                $use_stock->bind_param("di", $amount, $product_id);
-                $use_stock->execute();
-            }
+            save_products($service_id, $service["products"] ?? [], true);
         }
 
         // 3. Next visits

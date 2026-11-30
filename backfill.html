@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - Log Past Visit</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header id="header"></header>
+
+    <main>
+        <h2>Log Past Visit</h2>
+        <p class="muted">
+            For entering visits that already happened (old paper records, missed entries).
+            After saving, the applicator, date and weather stay filled in, and the next start
+            time is set to this visit's end time, so a whole day's route can be entered quickly.
+            Past visits don't change current inventory or schedule future visits.
+        </p>
+
+        <!-- Where, who, when -->
+        <div class="card">
+            <h3>Visit</h3>
+            <label for="property-search">Find property (name or address)</label>
+            <input type="text" id="property-search" oninput="showPropertyOptions()">
+            <select id="property" size="5" onchange="propertyChosen()"></select>
+
+            <label for="applicator">Applicator</label>
+            <select id="applicator"></select>
+
+            <label for="date">Date</label>
+            <input type="date" id="date">
+
+            <div class="assign-controls">
+                <div>
+                    <label for="start">Start time</label>
+                    <input type="time" id="start">
+                </div>
+                <div>
+                    <label for="end">End time</label>
+                    <input type="time" id="end">
+                </div>
+            </div>
+        </div>
+
+        <!-- What was done -->
+        <div class="card">
+            <h3>Services</h3>
+            <div id="service-checkboxes"></div>
+        </div>
+        <div id="service-sections"></div>
+
+        <!-- Weather and notes -->
+        <div class="card">
+            <h3>Weather</h3>
+            <div class="assign-controls">
+                <div>
+                    <label for="temperature">Temp (&deg;F)</label>
+                    <input type="number" id="temperature">
+                </div>
+                <div>
+                    <label for="wind">Wind (mph)</label>
+                    <input type="number" id="wind" min="0">
+                </div>
+                <div>
+                    <label for="conditions">Conditions</label>
+                    <select id="conditions">
+                        <option value="">-</option>
+                        <option>Sunny</option>
+                        <option>Partly cloudy</option>
+                        <option>Cloudy</option>
+                        <option>Light rain</option>
+                        <option>Indoors</option>
+                    </select>
+                </div>
+            </div>
+            <label for="visit-notes">Visit notes</label>
+            <textarea id="visit-notes" rows="2"></textarea>
+        </div>
+
+        <p id="message" class="error"></p>
+        <button class="full-width big-button" onclick="saveVisit()">Save Past Visit</button>
+
+        <h3>Saved This Session</h3>
+        <div id="saved" class="card"><span class="muted">Nothing yet.</span></div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        let options = null;   // properties, treatment_types, applicators, products
+        let savedCount = 0;
+
+        startPage("manager").then(() => {
+            api("api/jobs.php?action=backfill_options").then(result => {
+                options = result;
+
+                document.getElementById("applicator").innerHTML =
+                    `<option value="">Choose...</option>` +
+                    options.applicators.map(a => `
+                        <option value="${a.employee_id}">
+                            ${esc(a.first_name)} ${esc(a.last_name)} (Cert # ${esc(a.certification_number)})
+                        </option>
+                    `).join("");
+
+                document.getElementById("service-checkboxes").innerHTML =
+                    options.treatment_types.map(t => `
+                        <label class="inline">
+                            <input type="checkbox" class="service" value="${t.type_id}"
+                                   onchange="toggleService(${t.type_id}, this.checked)">
+                            ${esc(t.name)}
+                        </label>
+                    `).join("");
+
+                showPropertyOptions();
+            });
+        });
+
+        // ---------- Property picker: type to filter the list ----------
+        function showPropertyOptions() {
+            let search = document.getElementById("property-search").value.toLowerCase();
+
+            document.getElementById("property").innerHTML = options.properties
+                .filter(p => `${p.first_name} ${p.last_name} ${p.address} ${p.city}`.toLowerCase().includes(search))
+                .map(p => `
+                    <option value="${p.property_id}">
+                        ${esc(p.last_name)}, ${esc(p.first_name)} - ${esc(p.address)}, ${esc(p.city)}
+                    </option>
+                `).join("");
+        }
+
+        // Picking a property pre-checks the services it's signed up for
+        function propertyChosen() {
+            let id = document.getElementById("property").value;
+            let property = options.properties.find(p => p.property_id == id);
+            let signedUp = property.type_ids ? property.type_ids.split(",") : [];
+
+            document.querySelectorAll("#service-checkboxes .service").forEach(box => {
+                let shouldCheck = signedUp.includes(box.value);
+                if (box.checked !== shouldCheck) {
+                    box.checked = shouldCheck;
+                    toggleService(box.value, shouldCheck);
+                }
+            });
+        }
+
+        // ---------- One card per checked service, with product rows ----------
+        function toggleService(typeId, checked) {
+            let existing = document.getElementById("svc-" + typeId);
+
+            if (!checked) {
+                if (existing) existing.remove();
+                return;
+            }
+            if (existing) return;
+
+            let type = options.treatment_types.find(t => t.type_id == typeId);
+            document.getElementById("service-sections").insertAdjacentHTML("beforeend", `
+                <div class="card" id="svc-${typeId}" data-type="${typeId}">
+                    <h3>${esc(type.name)}</h3>
+                    <div id="rows-${typeId}"></div>
+                    <button type="button" class="secondary"
+                            onclick="addProductRow(document.getElementById('rows-${typeId}'), options.products)">+ Add product</button>
+                    <label>Notes for ${esc(type.name)}</label>
+                    <textarea class="service-notes" rows="1"></textarea>
+                </div>
+            `);
+            addProductRow(document.getElementById("rows-" + typeId), options.products);
+        }
+
+        // ---------- Save, then get ready for the next visit ----------
+        function saveVisit() {
+            let services = [];
+            document.querySelectorAll("#service-sections > .card").forEach(card => {
+                services.push({
+                    type_id: card.dataset.type,
+                    notes: card.querySelector(".service-notes").value,
+                    products: readProductRows(card.querySelector("#rows-" + card.dataset.type))
+                });
+            });
+
+            let propertySelect = document.getElementById("property");
+
+            api("api/jobs.php?action=backfill", {
+                property_id: propertySelect.value,
+                employee_id: document.getElementById("applicator").value,
+                date: document.getElementById("date").value,
+                start: document.getElementById("start").value,
+                end: document.getElementById("end").value,
+                temperature_f: document.getElementById("temperature").value,
+                wind_mph: document.getElementById("wind").value,
+                conditions: document.getElementById("conditions").value,
+                notes: document.getElementById("visit-notes").value,
+                services: services
+            }).then(result => {
+                if (result.error) {
+                    document.getElementById("message").innerText = result.error;
+                    return;
+                }
+
+                // Add to the "Saved This Session" list
+                let label = propertySelect.selectedOptions[0].text;
+                let saved = document.getElementById("saved");
+                if (savedCount === 0) saved.innerHTML = "";
+                savedCount++;
+                saved.insertAdjacentHTML("afterbegin", `
+                    <a href="job.html?id=${result.job_id}">${formatDate(document.getElementById("date").value)}</a>
+                    - ${esc(label)}<br>
+                `);
+
+                // Ready for the next stop: next start = this end time
+                document.getElementById("message").innerText = "";
+                document.getElementById("start").value = document.getElementById("end").value;
+                document.getElementById("end").value = "";
+                document.getElementById("visit-notes").value = "";
+                document.getElementById("property-search").value = "";
+                document.getElementById("service-sections").innerHTML = "";
+                document.querySelectorAll("#service-checkboxes .service").forEach(box => box.checked = false);
+                showPropertyOptions();
+                window.scrollTo(0, 0);
+                document.getElementById("property-search").focus();
+            });
+        }
+    </script>
+</body>
+</html>

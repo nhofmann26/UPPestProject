@@ -176,66 +176,17 @@
             visit.services.forEach(service => addRow(service.job_service_id));
         }
 
-        // One product line: product dropdown + amount box
+        // One product line (addProductRow is shared, in app.js)
         function addRow(serviceId) {
-            let options = products
-                .map(p => `<option value="${p.product_id}">${esc(p.name)}</option>`)
-                .join("");
-
-            document.getElementById("rows-" + serviceId).insertAdjacentHTML("beforeend", `
-                <div class="product-row">
-                    <label>Product</label>
-                    <select class="product" onchange="updateRow(this.parentElement)">${options}</select>
-                    <label class="amount-label"></label>
-                    <input type="number" class="amount" step="0.01" min="0" oninput="updateRow(this.parentElement)">
-                    <div class="calc muted"></div>
-                    <button type="button" class="link-button" onclick="this.parentElement.remove()">Remove</button>
-                </div>
-            `);
-
-            let rows = document.getElementById("rows-" + serviceId).querySelectorAll(".product-row");
-            updateRow(rows[rows.length - 1]);
-        }
-
-        // Change the label, and show the concentrate math as they type
-        function updateRow(row) {
-            let product = products.find(p => p.product_id == row.querySelector(".product").value);
-            let amount = parseFloat(row.querySelector(".amount").value);
-
-            if (product.mix_rate !== null) {
-                row.querySelector(".amount-label").innerText = "Gallons sprayed";
-                row.querySelector(".calc").innerText = amount > 0
-                    ? `= ${(amount * product.mix_rate).toFixed(2)} ${product.unit} concentrate (${parseFloat(product.mix_rate)} ${product.unit}/gal)`
-                    : "";
-            } else {
-                row.querySelector(".amount-label").innerText = `Amount used (${product.unit})`;
-                row.querySelector(".calc").innerText = "";
-            }
+            addProductRow(document.getElementById("rows-" + serviceId), products);
         }
 
         function finishVisit() {
-            let services = visit.services.map(service => {
-                let rows = document.getElementById("rows-" + service.job_service_id).querySelectorAll(".product-row");
-                let used = [];
-
-                rows.forEach(row => {
-                    let product = products.find(p => p.product_id == row.querySelector(".product").value);
-                    let amount = row.querySelector(".amount").value;
-                    if (amount === "") return;   // skip empty rows
-
-                    if (product.mix_rate !== null) {
-                        used.push({ product_id: product.product_id, gallons_applied: amount });
-                    } else {
-                        used.push({ product_id: product.product_id, amount_used: amount });
-                    }
-                });
-
-                return {
-                    job_service_id: service.job_service_id,
-                    notes: document.getElementById("notes-" + service.job_service_id).value,
-                    products: used
-                };
-            });
+            let services = visit.services.map(service => ({
+                job_service_id: service.job_service_id,
+                notes: document.getElementById("notes-" + service.job_service_id).value,
+                products: readProductRows(document.getElementById("rows-" + service.job_service_id))
+            }));
 
             if (!confirm("Finish this visit? The end time will be recorded now.")) {
                 return;
