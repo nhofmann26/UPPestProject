@@ -1,0 +1,2 @@
+# Database passwords - each computer/server keeps its own copy
+api/config.local.php

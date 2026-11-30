@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - My Route</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header id="header"></header>
+
+    <main>
+        <h2>My Route</h2>
+        <div class="card" id="welcome"></div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        startPage("applicator").then(user => {
+            // Placeholder - today's stops in route order go here next
+            document.getElementById("welcome").innerHTML =
+                `Welcome, ${esc(user.name)}. Your route for today will show here.`;
+        });
+    </script>
+</body>
+</html>

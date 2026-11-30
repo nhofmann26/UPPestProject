@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - Log In</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header>
+        <h1>UP Pest</h1>
+    </header>
+
+    <main>
+        <div class="card narrow">
+            <h2>Log In</h2>
+
+            <form onsubmit="login(); return false;">
+                <label for="email">Email</label>
+                <input type="email" id="email" required>
+
+                <label for="password">Password</label>
+                <input type="password" id="password" required>
+
+                <p id="message" class="error"></p>
+
+                <button type="submit" class="full-width">Log In</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Already logged in? Skip straight to the right page.
+        api("api/login.php?action=me").then(user => {
+            if (!user.error) {
+                window.location.href = homePage(user.role);
+            }
+        });
+
+        function login() {
+            let data = {
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value
+            };
+
+            api("api/login.php?action=login", data).then(result => {
+                if (result.error) {
+                    document.getElementById("message").innerText = result.error;
+                } else {
+                    window.location.href = homePage(result.role);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

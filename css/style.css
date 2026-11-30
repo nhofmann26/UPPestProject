@@ -1,0 +1,105 @@
+/* ============================================================
+   Shared styles. Built phone-first: applicators use this in the field.
+   ============================================================ */
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6f8;
+    margin: 0;
+    color: #222;
+    font-size: 16px;
+}
+
+header {
+    background-color: #1f4d3a;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+nav {
+    margin-top: 10px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    display: inline-block;
+    margin: 5px 10px;
+}
+
+nav a:hover {
+    text-decoration: underline;
+}
+
+main {
+    width: 92%;
+    max-width: 1100px;
+    margin: 20px auto;
+}
+
+/* Boxes for jobs, customers, etc. */
+.card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+/* Forms: full width and large enough to tap on a phone */
+label {
+    display: block;
+    font-weight: bold;
+    margin-top: 12px;
+}
+
+input, select, textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    font-size: 16px;            /* 16px stops phones from zooming in */
+    border: 1px solid #bbb;
+    border-radius: 6px;
+    margin-top: 4px;
+}
+
+button {
+    background-color: #1f4d3a;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 18px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+button:hover {
+    background-color: #2c6b51;
+}
+
+.full-width {
+    width: 100%;
+}
+
+.error {
+    color: #b00020;
+    font-weight: bold;
+}
+
+.warning {
+    border-left: 5px solid #e0a800;
+}
+
+/* Small centered box, used by the login page */
+.narrow {
+    max-width: 400px;
+    margin: 40px auto;
+}

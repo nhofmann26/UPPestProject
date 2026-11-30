@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UP Pest - Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header id="header"></header>
+
+    <main>
+        <h2>Dashboard</h2>
+        <div class="card" id="welcome"></div>
+    </main>
+
+    <script src="js/app.js"></script>
+    <script>
+        startPage("manager").then(user => {
+            // Placeholder - today's jobs and assigning applicators go here next
+            document.getElementById("welcome").innerHTML =
+                `Welcome, ${esc(user.name)}. Manager tools coming next.`;
+        });
+    </script>
+</body>
+</html>
