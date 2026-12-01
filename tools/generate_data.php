@@ -7,7 +7,8 @@
 // Then import sql/schema.sql and sql/seed.sql in phpMyAdmin.
 //
 // Builds a made-up Fox Valley company: 5 applicators in 4 trucks
-// (one two-person truck), ~780 properties, the 2025 and 2026 seasons,
+// (one two-person truck), ~780 properties with made-up map locations
+// inside their city, each crew covering its own area, the 2025 and 2026 seasons,
 // year-round interior and mice work, and simulated weather.
 // The same random seed gives the same data every run.
 //
@@ -32,6 +33,7 @@ if (php_sapi_name() !== "cli") {
 }
 
 require __DIR__ . "/../api/amounts.php";
+require __DIR__ . "/../api/routing.php";   // distances and best stop order (shop = center of Kaukauna)
 
 mt_srand(495);
 
@@ -39,6 +41,9 @@ const START_DATE = "2025-04-01";
 const TODAY      = "2026-11-30";   // visits after this are left scheduled
 const END_DATE   = "2026-12-31";
 const PROPERTY_COUNT = 780;
+// No work on these days (New Year's, Memorial Day, July 4th, Labor Day, Thanksgiving, Christmas)
+const HOLIDAYS = ["2025-05-26", "2025-07-04", "2025-09-01", "2025-11-27", "2025-12-25",
+                  "2026-01-01", "2026-05-25", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"];
 const DEMO_HASH = '$2y$10$.mShFk1nh7LXHZgM44jUcePHuochys6s4Zk1bKav3q1iVWEEbJNam';   // demo123
 
 // ---------- Small random helpers ----------
@@ -74,10 +79,10 @@ $employees = [
 // Trucks: Jake + Luis work together (65-70% more done per day), the rest solo.
 // spray_bias = how heavy that crew sprays compared to the target (1.00 = exact)
 $trucks = [
-    ["lead" => 2, "helper" => null, "speed" => 1.00, "spray_bias" => 0.98, "share" => 22],
-    ["lead" => 3, "helper" => null, "speed" => 1.00, "spray_bias" => 0.97, "share" => 22],
-    ["lead" => 4, "helper" => null, "speed" => 1.00, "spray_bias" => 1.06, "share" => 22],
-    ["lead" => 5, "helper" => 6,    "speed" => 1.67, "spray_bias" => 1.00, "share" => 34],
+    0 => ["lead" => 2, "helper" => null, "speed" => 1.00, "spray_bias" => 0.98],   // Tyler: west Appleton, Greenville
+    1 => ["lead" => 3, "helper" => null, "speed" => 1.00, "spray_bias" => 0.97],   // Emma: Neenah, Menasha, Fox Crossing
+    2 => ["lead" => 4, "helper" => null, "speed" => 1.00, "spray_bias" => 1.06],   // Megan: Kaukauna area
+    3 => ["lead" => 5, "helper" => 6,    "speed" => 1.67, "spray_bias" => 1.00],   // Jake + Luis: east / north / south Appleton
 ];
 
 // Products: [id, name, unit, mix rate (null = used as-is), on hand, reorder at]
@@ -161,9 +166,23 @@ $streets = ["Maple Ridge Dr", "Cedar Hollow Ln", "Riverbend Ct", "Elm Park Ave",
     "Birch St", "Oak Grove Ln", "Whispering Pines Dr", "Fox River Rd", "Meadowlark Ln", "Hickory Hill Ct",
     "Sunset Ridge Dr", "Willow Creek Rd", "Northland Ave", "Evergreen Dr", "Ballard Rd", "Butte des Morts Ln",
     "Spencer St", "Taft Ave", "Heritage Way", "Stone Ridge Ct", "Apple Orchard Ln", "Bluebird Ct"];
-$cities = [["Appleton", "54911"], ["Appleton", "54914"], ["Appleton", "54913"], ["Neenah", "54956"], ["Menasha", "54952"],
-    ["Kaukauna", "54130"], ["Little Chute", "54140"], ["Kimberly", "54136"], ["Greenville", "54942"],
-    ["Combined Locks", "54113"], ["Fox Crossing", "54956"]];
+// Service areas: [city, zip, map center lat, lng, how common, crew (index in $trucks)]
+// Weights roughly match how much each crew can handle (the two-person crew gets the most).
+$areas = [
+    ["Appleton",       "54911", 44.272, -88.385, 16, 3],
+    ["Appleton",       "54913", 44.325, -88.420, 10, 3],
+    ["Appleton",       "54915", 44.245, -88.365, 10, 3],
+    ["Appleton",       "54914", 44.268, -88.455, 14, 0],
+    ["Greenville",     "54942", 44.295, -88.537,  8, 0],
+    ["Neenah",         "54956", 44.185, -88.463, 12, 1],
+    ["Menasha",        "54952", 44.202, -88.445,  8, 1],
+    ["Fox Crossing",   "54956", 44.225, -88.505,  6, 1],
+    ["Kaukauna",       "54130", 44.278, -88.272,  9, 2],
+    ["Little Chute",   "54140", 44.280, -88.318,  7, 2],
+    ["Kimberly",       "54136", 44.272, -88.339,  6, 2],
+    ["Combined Locks", "54113", 44.266, -88.313,  3, 2],
+];
+$area_weight_total = array_sum(array_column($areas, 4));
 
 $customers = [];
 $properties = [];       // property_id => details
@@ -194,7 +213,15 @@ for ($id = 1; $id <= PROPERTY_COUNT; $id++) {
     $woods = chance($acres >= 1 ? 35 : 12) ? 1 : 0;
     $landscaping = chance(15) ? 1 : 0;
     $water = chance(12) ? 1 : 0;
-    [$city, $zip] = pick($cities);
+    // Pick an area (weighted), then a made-up spot within about 2 miles of its center
+    $roll = mt_rand(1, $area_weight_total);
+    foreach ($areas as $area) {
+        $roll -= $area[4];
+        if ($roll <= 0) break;
+    }
+    [$city, $zip, $center_lat, $center_lng, $weight, $truck] = $area;
+    $lat = round($center_lat + rand_float(-0.025, 0.025), 6);
+    $lng = round($center_lng + rand_float(-0.035, 0.035), 6);
 
     // Which services: 30% everything, 45% mosquito only, 25% a mix
     $roll = mt_rand(1, 100);
@@ -210,14 +237,6 @@ for ($id = 1; $id <= PROPERTY_COUNT; $id++) {
         if (count($services) === 0) $services = [pick([EXT_SPIDER, MICE, INT_SPIDER])];
     }
 
-    // Pick the truck that covers this property, weighted by how much each crew can do
-    $roll = mt_rand(1, 100);
-    $truck = 0;
-    for ($t = 0, $sum = 0; $t < count($trucks); $t++) {
-        $sum += $trucks[$t]["share"];
-        if ($roll <= $sum) { $truck = $t; break; }
-    }
-
     $notes = [];
     if (in_array(MICE, $services)) {
         $boxes = 4 + (chance(30) ? 1 : 0);
@@ -231,6 +250,7 @@ for ($id = 1; $id <= PROPERTY_COUNT; $id++) {
     $properties[$id] = [
         "property_id" => $id, "customer_id" => $customer_id,
         "address" => mt_rand(100, 4999) . " " . pick($streets), "city" => $city, "zip" => $zip,
+        "lat" => $lat, "lng" => $lng,
         "lot_acres" => $acres, "house_sqft" => $house,
         "heavy_woods" => $woods, "heavy_landscaping" => $landscaping, "near_water" => $water,
         "notes" => implode(". ", $notes) ?: null,
@@ -400,6 +420,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
 
     $weekday = intval(date("N", strtotime($day)));   // 1 = Monday
     if ($weekday >= 6) continue;
+    if (in_array($day, HOLIDAYS)) continue;
     $w = $weather[$day];
     $future = $day > TODAY;
 
@@ -413,10 +434,11 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
         }
         if ($future && $weekday === 5) continue;
 
+        // 1. Pick today's stops: oldest first, as long as they fit in the day
+        //    (drive time guessed at ~10 min here; real times come in step 3)
         $minutes_left = 8.5 * 60;
         if ($w["conditions"] === "Light rain") $minutes_left -= 75;   // wait an hour after the rain
-        $clock = strtotime("$day 07:30");
-        $stop = 0;
+        $todays = [];
         $keep = [];
 
         foreach ($backlog[$t] as $v) {
@@ -434,7 +456,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
                 $on_site += service_minutes($type, $p, ($mice_visits_done[$p["property_id"]] ?? 0) === 0);
             }
             $on_site = $on_site / $truck["speed"];
-            $drive = rand_float(7, 15);
+            $drive = rand_float(7, 13);
 
             if (!$possible || $drive + $on_site > $minutes_left) {
                 $keep[] = $v;
@@ -442,9 +464,27 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
             }
             $minutes_left -= $drive + $on_site;
             if (!$future) $days_late[] = (strtotime($day) - strtotime($v["target"])) / 86400;
-            $clock += intval($drive * 60);
+            $todays[] = ["visit" => $v, "wind" => $wind, "on_site" => $on_site,
+                         "lat" => $p["lat"], "lng" => $p["lng"], "minutes" => $on_site];
+        }
+        $backlog[$t] = $keep;
+
+        // 2. Drive them in the shortest order from the shop
+        $todays = best_order(SHOP, $todays);
+
+        // 3. Time each stop using the real distances
+        $clock = strtotime("$day 07:30");
+        $here = SHOP;
+        $stop = 0;
+
+        foreach ($todays as $item) {
+            $v = $item["visit"];
+            $p = $properties[$v["property_id"]];
+            $wind = $item["wind"];
+            $clock += intval(drive_minutes($here, $item) * 60);
             $start = $clock;
-            $clock += intval($on_site * 60);
+            $clock += intval($item["on_site"] * 60);
+            $here = $item;
             $stop++;
             $job_id++;
 
@@ -519,7 +559,6 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
                 }
             }
         }
-        $backlog[$t] = $keep;
     }
 }
 
@@ -569,9 +608,10 @@ insert_rows("customers", ["customer_id", "first_name", "last_name", "phone", "em
 
 insert_rows("properties",
     ["property_id", "customer_id", "address", "city", "state", "zip", "lot_acres", "house_sqft",
-     "heavy_woods", "heavy_landscaping", "near_water", "notes"],
+     "heavy_woods", "heavy_landscaping", "near_water", "latitude", "longitude", "notes"],
     array_map(fn($p) => [$p["property_id"], $p["customer_id"], $p["address"], $p["city"], "WI", $p["zip"],
-        $p["lot_acres"], $p["house_sqft"], $p["heavy_woods"], $p["heavy_landscaping"], $p["near_water"], $p["notes"]],
+        $p["lot_acres"], $p["house_sqft"], $p["heavy_woods"], $p["heavy_landscaping"], $p["near_water"],
+        $p["lat"], $p["lng"], $p["notes"]],
         array_values($properties)));
 
 insert_rows("property_services", ["property_id", "type_id", "auto_reschedule"], $property_services);

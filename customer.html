@@ -157,14 +157,20 @@
                     .map(s => `${esc(s.name)}${s.auto_reschedule == 1 ? " (auto)" : ""}`)
                     .join(", ");
 
-                let visits = data.jobs
+                // Visit history as a small table: Date | Services | Status
+                let rows = data.jobs
                     .filter(j => j.property_id == p.property_id)
                     .map(j => `
-                        <a href="job.html?id=${j.job_id}">${formatDate(j.scheduled_date)}</a>
-                        <span class="badge ${j.status}">${j.status}</span>
-                        <span class="muted">${esc(j.service_names)}</span>
+                        <tr>
+                            <td><a href="job.html?id=${j.job_id}">${formatDate(j.scheduled_date)}</a></td>
+                            <td class="wrap">${esc(j.service_names)}</td>
+                            <td><span class="badge inline-badge ${j.status}">${j.status}</span></td>
+                        </tr>
                     `)
-                    .join("<br>");
+                    .join("");
+                let visits = rows
+                    ? `<div class="table-wrap"><table><tr><th>Date</th><th>Services</th><th>Status</th></tr>${rows}</table></div>`
+                    : "";
 
                 html += `
                     <div class="card">

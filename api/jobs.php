@@ -5,6 +5,7 @@
 //   GET  api/jobs.php?action=unassigned                   (manager)
 //   POST api/jobs.php?action=assign  {job_id, employee_id, helper_employee_id,
 //                                     scheduled_date, route_order}  (manager)
+//   GET  api/jobs.php?action=route_count&employee_id=5&date=2026-12-03&exclude=12  (manager)
 //   GET  api/jobs.php?action=backfill_options             (manager)
 //   POST api/jobs.php?action=backfill  {property_id, employee_id, helper_employee_id,
 //                                       date, start, end, weather...,
@@ -51,6 +52,48 @@ function find_job($job_id) {
 // "" or missing -> null, otherwise a whole number
 function optional_int($value) {
     return ($value ?? "") === "" ? null : intval($value);
+}
+
+
+// The job ids on one applicator's route for a day, in stop order
+// (stops with no number go last). $exclude_job_id is left out.
+function route_job_ids($employee_id, $date, $exclude_job_id) {
+    global $conn;
+    $stmt = $conn->prepare("
+        SELECT job_id, status, start_time
+        FROM jobs
+        WHERE employee_id = ? AND scheduled_date = ? AND job_id <> ?
+        ORDER BY route_order IS NULL, route_order, job_id
+    ");
+    $stmt->bind_param("isi", $employee_id, $date, $exclude_job_id);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+// Number a route 1, 2, 3... with no gaps or duplicates.
+// If $insert_job_id is given, it is placed at stop $position (null = at the end)
+// and the stops after it move down one. Stops already started or finished keep
+// their place - a new stop can't go in front of them.
+function renumber_route($employee_id, $date, $insert_job_id = 0, $position = null) {
+    global $conn;
+    $stops = route_job_ids($employee_id, $date, $insert_job_id);
+    $ids = array_column($stops, "job_id");
+
+    if ($insert_job_id) {
+        $first_open = 0;   // how many stops at the start are already started/done
+        foreach ($stops as $i => $stop) {
+            if ($stop["status"] !== "scheduled" || $stop["start_time"]) $first_open = $i + 1;
+        }
+        $index = $position === null ? count($ids) : max($first_open, min(count($ids), $position - 1));
+        array_splice($ids, $index, 0, [$insert_job_id]);
+    }
+
+    $stmt = $conn->prepare("UPDATE jobs SET route_order = ? WHERE job_id = ?");
+    foreach ($ids as $i => $id) {
+        $number = $i + 1;
+        $stmt->bind_param("ii", $number, $id);
+        $stmt->execute();
+    }
 }
 
 
@@ -263,14 +306,42 @@ if ($action === "day") {
         send(["error" => "The second applicator must be a different person"]);
     }
 
-    $stmt = $conn->prepare("
-        UPDATE jobs SET employee_id = ?, helper_employee_id = ?, scheduled_date = ?, route_order = ?
-        WHERE job_id = ?
-    ");
-    $stmt->bind_param("iisii", $employee_id, $helper_id, $date, $route_order, $job["job_id"]);
-    $stmt->execute();
+    $conn->begin_transaction();
+    try {
+        $stmt = $conn->prepare("
+            UPDATE jobs SET employee_id = ?, helper_employee_id = ?, scheduled_date = ?, route_order = NULL
+            WHERE job_id = ?
+        ");
+        $stmt->bind_param("iisi", $employee_id, $helper_id, $date, $job["job_id"]);
+        $stmt->execute();
+
+        // Put it on the new route at the stop number asked for (others move down one)
+        if ($employee_id !== null) {
+            renumber_route($employee_id, $date, $job["job_id"], $route_order);
+        }
+        // Close the gap on the route it came from
+        if ($job["employee_id"] && ($job["employee_id"] != $employee_id || $job["scheduled_date"] !== $date)) {
+            renumber_route($job["employee_id"], $job["scheduled_date"]);
+        }
+
+        $conn->commit();
+    } catch (Exception $e) {
+        $conn->rollback();
+        send(["error" => $e->getMessage()]);
+    }
 
     send(["message" => "Saved"]);
+
+} elseif ($action === "route_count") {
+    // Manager: how many stops an applicator already has on a day
+    // (not counting the visit being edited), so the next stop number can be suggested
+    require_manager();
+    $stops = route_job_ids(intval($_GET["employee_id"] ?? 0), $_GET["date"] ?? "", intval($_GET["exclude"] ?? 0));
+    $done = 0;
+    foreach ($stops as $i => $stop) {
+        if ($stop["status"] !== "scheduled" || $stop["start_time"]) $done = $i + 1;
+    }
+    send(["count" => count($stops), "first_open" => $done + 1]);
 
 } elseif ($action === "backfill_options") {
     // Manager: everything the "Log Past Visit" form needs, in one call

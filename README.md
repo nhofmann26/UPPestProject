@@ -22,6 +22,8 @@ HTML page → `api()` in `js/app.js` → `api/<thing>.php` → `api/config.php` 
 - `api/config.local.php` - database login (not in git, copy from `config.local.example.php`)
 - `api/login.php` - login, logout, current user
 - `api/amounts.php` - spray amount rules: half-gallon rounding, expected gallons, overspray / ineffective warnings
+- `api/routing.php` - route math: distances, day length, best stop order (shop = center of Kaukauna)
+- `api/routes.php` - Optimize route, day summaries, and Auto-assign to crews (manager)
 - `sql/schema.sql` - tables
 - `sql/seed.sql` - sample data (generated - don't edit by hand)
 - `tools/generate_data.php` - makes `sql/seed.sql`: a sample company with 2 seasons of visits (not uploaded to the server)
