@@ -3,7 +3,8 @@
 // Properties (manager only)
 //   POST api/properties.php?action=save
 //        {property_id (blank = new), customer_id, address, city, state, zip,
-//         lot_size_sqft, notes, services: [{type_id, auto_reschedule}]}
+//         lot_acres, house_sqft, heavy_woods, heavy_landscaping, near_water,
+//         notes, services: [{type_id, auto_reschedule}]}
 //   POST api/properties.php?action=schedule  {property_id, scheduled_date, type_ids: [1, 2]}
 // ============================================================
 
@@ -21,7 +22,11 @@ if ($action === "save") {
     $city        = trim($data["city"] ?? "");
     $state       = strtoupper(trim($data["state"] ?? "WI"));
     $zip         = trim($data["zip"] ?? "");
-    $lot_size    = ($data["lot_size_sqft"] ?? "") === "" ? null : intval($data["lot_size_sqft"]);
+    $acres       = ($data["lot_acres"] ?? "") === "" ? null : floatval($data["lot_acres"]);
+    $house_sqft  = ($data["house_sqft"] ?? "") === "" ? null : intval($data["house_sqft"]);
+    $woods       = empty($data["heavy_woods"]) ? 0 : 1;
+    $landscaping = empty($data["heavy_landscaping"]) ? 0 : 1;
+    $water       = empty($data["near_water"]) ? 0 : 1;
     $notes       = trim($data["notes"] ?? "");
 
     if ($address === "" || $city === "" || $zip === "") {
@@ -33,17 +38,21 @@ if ($action === "save") {
         if ($id > 0) {
             $stmt = $conn->prepare("
                 UPDATE properties
-                SET address = ?, city = ?, state = ?, zip = ?, lot_size_sqft = ?, notes = ?
+                SET address = ?, city = ?, state = ?, zip = ?, lot_acres = ?, house_sqft = ?,
+                    heavy_woods = ?, heavy_landscaping = ?, near_water = ?, notes = ?
                 WHERE property_id = ?
             ");
-            $stmt->bind_param("ssssisi", $address, $city, $state, $zip, $lot_size, $notes, $id);
+            $stmt->bind_param("ssssdiiiisi", $address, $city, $state, $zip, $acres, $house_sqft,
+                              $woods, $landscaping, $water, $notes, $id);
             $stmt->execute();
         } else {
             $stmt = $conn->prepare("
-                INSERT INTO properties (customer_id, address, city, state, zip, lot_size_sqft, notes)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO properties (customer_id, address, city, state, zip, lot_acres, house_sqft,
+                                        heavy_woods, heavy_landscaping, near_water, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
-            $stmt->bind_param("issssis", $customer_id, $address, $city, $state, $zip, $lot_size, $notes);
+            $stmt->bind_param("issssdiiiis", $customer_id, $address, $city, $state, $zip, $acres, $house_sqft,
+                              $woods, $landscaping, $water, $notes);
             $stmt->execute();
             $id = $conn->insert_id;
         }

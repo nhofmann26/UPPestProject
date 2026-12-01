@@ -43,8 +43,19 @@
             <input type="text" id="state" maxlength="2" value="WI">
             <label for="zip">Zip</label>
             <input type="text" id="zip">
-            <label for="lot_size_sqft">Lot size (sq ft)</label>
-            <input type="number" id="lot_size_sqft" min="0">
+            <div class="assign-controls">
+                <div>
+                    <label for="lot_acres">Lot size (acres)</label>
+                    <input type="number" id="lot_acres" min="0" step="0.05">
+                </div>
+                <div>
+                    <label for="house_sqft">House size (sq ft)</label>
+                    <input type="number" id="house_sqft" min="0" step="50">
+                </div>
+            </div>
+            <label class="inline"><input type="checkbox" id="heavy_woods"> Heavy woods</label>
+            <label class="inline"><input type="checkbox" id="heavy_landscaping"> Heavy landscaping</label>
+            <label class="inline"><input type="checkbox" id="near_water"> Water nearby</label>
             <label for="property_notes">Notes (gate codes, pets...)</label>
             <textarea id="property_notes" rows="2"></textarea>
 
@@ -121,6 +132,17 @@
             });
         }
 
+        // "0.75 acre lot · 3,600 sq ft house · heavy woods"
+        function propertyDetails(p) {
+            let details = [];
+            details.push(p.lot_acres !== null ? `${parseFloat(p.lot_acres)} acre lot` : "Lot size not set");
+            details.push(p.house_sqft !== null ? `${Number(p.house_sqft).toLocaleString()} sq ft house` : "House size not set");
+            if (p.heavy_woods == 1)       details.push("heavy woods");
+            if (p.heavy_landscaping == 1) details.push("heavy landscaping");
+            if (p.near_water == 1)        details.push("water nearby");
+            return details.join(" &middot; ");
+        }
+
         // ---------- Property cards ----------
         function showProperties() {
             if (data.properties.length === 0) {
@@ -147,7 +169,7 @@
                 html += `
                     <div class="card">
                         <strong>${esc(p.address)}, ${esc(p.city)}, ${esc(p.state)} ${esc(p.zip)}</strong><br>
-                        <span class="muted">${p.lot_size_sqft ? Number(p.lot_size_sqft).toLocaleString() + " sq ft" : "Lot size not set"}</span>
+                        <span class="muted">${propertyDetails(p)}</span>
                         ${p.notes ? `<p class="note">${esc(p.notes)}</p>` : ""}
                         <p><strong>Services:</strong> ${services || "None"}</p>
                         <button class="secondary" onclick="editProperty(${p.property_id})">Edit</button>
@@ -196,7 +218,11 @@
             document.getElementById("city").value = p.city;
             document.getElementById("state").value = p.state;
             document.getElementById("zip").value = p.zip;
-            document.getElementById("lot_size_sqft").value = p.lot_size_sqft ?? "";
+            document.getElementById("lot_acres").value = p.lot_acres !== null ? parseFloat(p.lot_acres) : "";
+            document.getElementById("house_sqft").value = p.house_sqft ?? "";
+            document.getElementById("heavy_woods").checked = p.heavy_woods == 1;
+            document.getElementById("heavy_landscaping").checked = p.heavy_landscaping == 1;
+            document.getElementById("near_water").checked = p.near_water == 1;
             document.getElementById("property_notes").value = p.notes ?? "";
             showServiceCheckboxes(propertyId);
 
@@ -206,8 +232,11 @@
         function clearPropertyForm() {
             editingPropertyId = "";
             document.getElementById("property-form-title").innerText = "Add a Property";
-            ["address", "city", "zip", "lot_size_sqft", "property_notes"].forEach(id => {
+            ["address", "city", "zip", "lot_acres", "house_sqft", "property_notes"].forEach(id => {
                 document.getElementById(id).value = "";
+            });
+            ["heavy_woods", "heavy_landscaping", "near_water"].forEach(id => {
+                document.getElementById(id).checked = false;
             });
             document.getElementById("state").value = "WI";
             document.getElementById("property-message").innerText = "";
@@ -231,7 +260,11 @@
                 city: document.getElementById("city").value,
                 state: document.getElementById("state").value,
                 zip: document.getElementById("zip").value,
-                lot_size_sqft: document.getElementById("lot_size_sqft").value,
+                lot_acres: document.getElementById("lot_acres").value,
+                house_sqft: document.getElementById("house_sqft").value,
+                heavy_woods: document.getElementById("heavy_woods").checked,
+                heavy_landscaping: document.getElementById("heavy_landscaping").checked,
+                near_water: document.getElementById("near_water").checked,
                 notes: document.getElementById("property_notes").value,
                 services: services
             }).then(result => {

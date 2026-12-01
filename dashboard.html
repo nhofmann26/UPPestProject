@@ -64,13 +64,23 @@
 
                 // Unassigned visits are already listed above, so only show assigned ones here
                 let html = "";
+                // Each visit is listed under its lead applicator; a second applicator
+                // just gets a line saying who they're riding with.
                 applicators.forEach(a => {
                     let theirJobs = jobs.filter(j => j.employee_id == a.employee_id);
+                    let helping = jobs.filter(j => j.helper_employee_id == a.employee_id);
+                    let helpingNote = "";
+                    if (helping.length > 0) {
+                        let lead = applicators.find(x => x.employee_id == helping[0].employee_id);
+                        helpingNote = `<p class="muted">Second applicator on ${helping.length} stops
+                            ${lead ? `with ${esc(lead.first_name)} ${esc(lead.last_name)}` : ""}.</p>`;
+                    }
 
                     html += `
                         <div class="card">
                             <h3>${esc(a.first_name)} ${esc(a.last_name)} (${theirJobs.length} stops)</h3>
-                            ${theirJobs.length === 0 ? `<p class="muted">No stops.</p>` : theirJobs.map(jobRow).join("")}
+                            ${helpingNote}
+                            ${theirJobs.length === 0 && !helpingNote ? `<p class="muted">No stops.</p>` : theirJobs.map(jobRow).join("")}
                         </div>
                     `;
                 });
@@ -94,13 +104,15 @@
                 return `
                     <div class="job-row">
                         <span class="badge ${job.status}">${job.status}</span>
+                        ${job.warnings > 0 ? `<span class="badge flag">&#9888; Amount warning</span>` : ""}
                         ${job.route_order ? "Stop " + job.route_order + ": " : ""}${who}${time}
                     </div>
                 `;
             }
 
-            let options = `<option value="">Unassigned</option>` + applicators.map(a => `
-                <option value="${a.employee_id}" ${a.employee_id == job.employee_id ? "selected" : ""}>
+            // Dropdown of applicators with one selected
+            let people = (selectedId, emptyText) => `<option value="">${emptyText}</option>` + applicators.map(a => `
+                <option value="${a.employee_id}" ${a.employee_id == selectedId ? "selected" : ""}>
                     ${esc(a.first_name)} ${esc(a.last_name)}
                 </option>
             `).join("");
@@ -116,7 +128,11 @@
                         </div>
                         <div>
                             <label for="emp-${id}">Applicator</label>
-                            <select id="emp-${id}">${options}</select>
+                            <select id="emp-${id}">${people(job.employee_id, "Unassigned")}</select>
+                        </div>
+                        <div>
+                            <label for="helper-${id}">Second applicator</label>
+                            <select id="helper-${id}">${people(job.helper_employee_id, "None")}</select>
                         </div>
                         <div>
                             <label for="order-${id}">Stop #</label>
@@ -134,6 +150,7 @@
                 job_id: id,
                 scheduled_date: document.getElementById("date-" + id).value,
                 employee_id: document.getElementById("emp-" + id).value,
+                helper_employee_id: document.getElementById("helper-" + id).value,
                 route_order: document.getElementById("order-" + id).value
             }).then(result => {
                 if (result.error) {

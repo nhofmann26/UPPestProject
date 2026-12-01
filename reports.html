@@ -36,6 +36,7 @@
             <div class="stat"><div class="stat-value" id="stat-gallons">-</div><div class="muted">Gallons sprayed</div></div>
             <div class="stat"><div class="stat-value" id="stat-hours">-</div><div class="muted">Hours on site</div></div>
             <div class="stat"><div class="stat-value" id="stat-avg">-</div><div class="muted">Avg minutes per visit</div></div>
+            <div class="stat"><div class="stat-value" id="stat-warnings">-</div><div class="muted">&#9888; Amount warnings</div></div>
         </div>
 
         <div class="card">
@@ -51,13 +52,19 @@
 
         <div class="card">
             <h3>By Service</h3>
-            <p class="muted">Gal / 1,000 sq ft is the average spray per 1,000 sq ft of lot - the starting point for gallon predictions.</p>
+            <p class="muted">Gal per acre (mosquito) and gal per 1,000 sq ft of house (spider, wasp) are the starting point for gallon predictions.</p>
             <div id="by-service"></div>
         </div>
 
         <div class="card">
             <h3>By Applicator</h3>
+            <p class="muted">Visits by two applicators count for both. Overspray / ineffective = services more than the allowed amount away from what that property normally takes.</p>
             <div id="by-applicator"></div>
+        </div>
+
+        <div class="card">
+            <h3>&#9888; Recent Amount Warnings</h3>
+            <div id="flagged"></div>
         </div>
     </main>
 
@@ -118,6 +125,7 @@
                 document.getElementById("stat-gallons").innerText = num(t.gallons);
                 document.getElementById("stat-hours").innerText = num(t.minutes / 60);
                 document.getElementById("stat-avg").innerText = t.visits > 0 ? num(t.minutes / t.visits, 0) : "-";
+                document.getElementById("stat-warnings").innerText = num(t.warnings, 0);
 
                 showChart(r.weekly);
 
@@ -125,22 +133,37 @@
                     ["Product", row => esc(row.name)],
                     ["EPA Reg. No.", row => esc(row.epa_reg_number) || "-"],
                     ["Times used", row => num(row.times_used, 0)],
-                    ["Gallons sprayed", row => num(row.gallons)],
-                    ["Product used", row => `${num(row.amount, 2)} ${esc(row.unit)}`]
+                    ["Amount used", row => `${num(row.amount, 2)} ${esc(row.unit)}`]
                 ]);
 
                 document.getElementById("by-service").innerHTML = table(r.by_service, [
                     ["Service", row => esc(row.name)],
                     ["Times done", row => num(row.times_done, 0)],
                     ["Gallons sprayed", row => num(row.gallons)],
-                    ["Gal / 1,000 sq ft", row => num(row.gal_per_1000_sqft, 3)]
+                    ["Avg gal / visit", row => num(row.avg_gallons)],
+                    ["Gal per acre", row => row.size_basis === "lot" ? num(row.gal_per_acre) : "-"],
+                    ["Gal per 1,000 sq ft house", row => row.size_basis === "house" ? num(row.gal_per_1000_house, 2) : "-"],
+                    ["Warnings", row => num(row.warnings, 0)]
                 ]);
 
                 document.getElementById("by-applicator").innerHTML = table(r.by_applicator, [
                     ["Applicator", row => `${esc(row.first_name)} ${esc(row.last_name)}`],
                     ["Visits", row => num(row.visits, 0)],
+                    ["With a partner", row => num(row.team_visits, 0)],
                     ["Avg minutes", row => num(row.avg_minutes, 0)],
-                    ["Gallons sprayed", row => num(row.gallons)]
+                    ["Gallons sprayed", row => num(row.gallons)],
+                    ["Overspray", row => num(row.overspray, 0)],
+                    ["Ineffective risk", row => num(row.ineffective, 0)]
+                ]);
+
+                document.getElementById("flagged").innerHTML = table(r.flagged, [
+                    ["Date", row => `<a href="job.html?id=${row.job_id}">${formatDate(row.scheduled_date)}</a>`],
+                    ["Warning", row => flagLabel(row.amount_flag)],
+                    ["Service", row => esc(row.service)],
+                    ["Logged", row => num(row.gallons_applied) + " gal"],
+                    ["Expected", row => num(row.expected_gallons) + " gal"],
+                    ["Applicator", row => esc(row.applicator)],
+                    ["Customer", row => `${esc(row.customer)}, ${esc(row.address)}`]
                 ]);
             });
         }

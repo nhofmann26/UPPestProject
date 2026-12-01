@@ -3,19 +3,25 @@
 // Jobs (visits)
 //   GET  api/jobs.php?action=day&date=2026-12-01          (manager)
 //   GET  api/jobs.php?action=unassigned                   (manager)
-//   POST api/jobs.php?action=assign  {job_id, employee_id, scheduled_date, route_order}  (manager)
+//   POST api/jobs.php?action=assign  {job_id, employee_id, helper_employee_id,
+//                                     scheduled_date, route_order}  (manager)
 //   GET  api/jobs.php?action=backfill_options             (manager)
-//   POST api/jobs.php?action=backfill  {property_id, employee_id, date, start, end, weather...,
-//                                       services: [{type_id, notes, products: [...]}]}  (manager)
+//   POST api/jobs.php?action=backfill  {property_id, employee_id, helper_employee_id,
+//                                       date, start, end, weather...,
+//                                       services: [{type_id, gallons_applied, notes, products: [...]}]}  (manager)
 //   GET  api/jobs.php?action=my_route&date=2026-12-01
 //   GET  api/jobs.php?action=get&id=8
 //   POST api/jobs.php?action=start   {job_id}
 //   POST api/jobs.php?action=finish  {job_id, temperature_f, wind_mph, conditions, notes,
-//                                     services: [{job_service_id, notes,
-//                                                 products: [{product_id, gallons_applied | amount_used}]}]}
+//                                     services: [{job_service_id, gallons_applied, notes,
+//                                                 products: [{product_id, amount_used}]}]}
+//
+// Products in a service: mixed products only need product_id (amount = service
+// gallons x mix rate); as-is products (bait) also send amount_used.
 // ============================================================
 
 require "config.php";
+require "amounts.php";
 require_login();
 
 $action = $_GET["action"] ?? "";
@@ -24,7 +30,7 @@ $is_manager = $_SESSION["role"] === "manager";
 
 
 // Load one job. Stops if it doesn't exist, or if an applicator tries
-// to open a job that isn't assigned to them.
+// to open a job they aren't on (as lead or second applicator).
 function find_job($job_id) {
     global $conn, $me, $is_manager;
 
@@ -36,10 +42,15 @@ function find_job($job_id) {
     if (!$job) {
         send(["error" => "Job not found"]);
     }
-    if (!$is_manager && $job["employee_id"] != $me) {
+    if (!$is_manager && $job["employee_id"] != $me && $job["helper_employee_id"] != $me) {
         send(["error" => "This job is not assigned to you"]);
     }
     return $job;
+}
+
+// "" or missing -> null, otherwise a whole number
+function optional_int($value) {
+    return ($value ?? "") === "" ? null : intval($value);
 }
 
 
@@ -111,19 +122,34 @@ function schedule_next_visits($job) {
 }
 
 
-// Save the products used for one service on a visit.
-// Mixed products: concentrate = gallons x mix rate, calculated here (not trusted from the page).
-// As-is products (bait, aerosol): the amount is saved and gallons stay empty.
-// $use_stock = true takes the amount out of inventory (not for old visits being backfilled).
+// Save one service on a visit: gallons (rounded up to the half gallon),
+// notes, the expected amount + warning flag, and every product used.
+//   Mixed products: amount = gallons x mix rate, calculated here (not trusted from the page)
+//   As-is products (bait): the amount entered is saved
+// $use_stock = true takes the amounts out of inventory (not for backfilled old visits).
+// Returns a warning [service name, gallons, expected, flag] or null if it's fine.
 // Throws an Exception on bad input, so the caller's transaction rolls back.
-function save_products($job_service_id, $products, $use_stock) {
+function save_service($job, $job_service_id, $type_id, $service, $use_stock) {
     global $conn;
 
-    $get_product = $conn->prepare("SELECT mix_rate FROM products WHERE product_id = ? AND active = 1");
-    $save_used   = $conn->prepare("INSERT INTO service_products (job_service_id, product_id, gallons_applied, amount_used) VALUES (?, ?, ?, ?)");
+    $gallons = round_up_half(($service["gallons_applied"] ?? "") === "" ? null : floatval($service["gallons_applied"]));
+    $notes = trim($service["notes"] ?? "");
+    [$expected, $flag] = check_service_amount($conn, $job, $type_id, $gallons);
+
+    $stmt = $conn->prepare("
+        UPDATE job_services
+        SET gallons_applied = ?, expected_gallons = ?, amount_flag = ?, notes = ?
+        WHERE job_service_id = ?
+    ");
+    $stmt->bind_param("ddssi", $gallons, $expected, $flag, $notes, $job_service_id);
+    $stmt->execute();
+
+    // Products
+    $get_product = $conn->prepare("SELECT name, mix_rate FROM products WHERE product_id = ? AND active = 1");
+    $save_used   = $conn->prepare("INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES (?, ?, ?)");
     $take_stock  = $conn->prepare("UPDATE products SET quantity_on_hand = quantity_on_hand - ? WHERE product_id = ?");
 
-    foreach ($products as $used) {
+    foreach ($service["products"] ?? [] as $used) {
         $product_id = intval($used["product_id"] ?? 0);
         $get_product->bind_param("i", $product_id);
         $get_product->execute();
@@ -133,17 +159,18 @@ function save_products($job_service_id, $products, $use_stock) {
         }
 
         if ($product["mix_rate"] !== null) {
-            $gallons = floatval($used["gallons_applied"] ?? 0);
+            if (!$gallons) {
+                throw new Exception("Enter gallons sprayed for every service that uses " . $product["name"]);
+            }
             $amount = round($gallons * $product["mix_rate"], 2);
         } else {
-            $gallons = null;
             $amount = floatval($used["amount_used"] ?? 0);
-        }
-        if ($amount <= 0) {
-            throw new Exception("Every product needs an amount greater than 0");
+            if ($amount <= 0) {
+                throw new Exception("Enter how many " . $product["name"] . " were used");
+            }
         }
 
-        $save_used->bind_param("iidd", $job_service_id, $product_id, $gallons, $amount);
+        $save_used->bind_param("iid", $job_service_id, $product_id, $amount);
         $save_used->execute();
 
         if ($use_stock) {
@@ -151,29 +178,47 @@ function save_products($job_service_id, $products, $use_stock) {
             $take_stock->execute();
         }
     }
+
+    if ($flag === "overspray" || $flag === "ineffective") {
+        $stmt = $conn->prepare("SELECT name FROM treatment_types WHERE type_id = ?");
+        $stmt->bind_param("i", $type_id);
+        $stmt->execute();
+        $name = $stmt->get_result()->fetch_assoc()["name"];
+        return ["service" => $name, "gallons" => $gallons, "expected" => $expected, "flag" => $flag];
+    }
+    return null;
+}
+
+// Turn warnings into one readable message for the page
+function warning_text($warnings) {
+    $lines = [];
+    foreach ($warnings as $w) {
+        $label = $w["flag"] === "overspray" ? "OVERSPRAY" : "INEFFECTIVE RISK";
+        $lines[] = "$label - {$w['service']}: {$w['gallons']} gal logged, about {$w['expected']} gal expected for this property.";
+    }
+    return implode("\n", $lines);
 }
 
 
-// List of jobs for the manager screens, with customer, address, applicator and services.
+// List of jobs for the manager screens, with customer, address, applicators and services.
 // $where is the SQL condition, $types and $params are for bind_param.
 function list_jobs($where, $types, $params) {
     global $conn;
 
     $stmt = $conn->prepare("
-        SELECT j.job_id, j.scheduled_date, j.route_order, j.status, j.employee_id,
-               j.start_time, j.end_time,
+        SELECT j.job_id, j.scheduled_date, j.route_order, j.status,
+               j.employee_id, j.helper_employee_id, j.start_time, j.end_time,
                c.first_name, c.last_name, p.address, p.city,
-               e.first_name AS emp_first, e.last_name AS emp_last,
-               GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS services
+               GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS services,
+               SUM(js.amount_flag IN ('overspray', 'ineffective')) AS warnings
         FROM jobs j
         JOIN properties p ON p.property_id = j.property_id
         JOIN customers c ON c.customer_id = p.customer_id
-        LEFT JOIN employees e ON e.employee_id = j.employee_id
         LEFT JOIN job_services js ON js.job_id = j.job_id
         LEFT JOIN treatment_types t ON t.type_id = js.type_id
         WHERE $where
-        GROUP BY j.job_id, p.property_id, c.customer_id, e.employee_id
-        ORDER BY j.scheduled_date, e.last_name, j.route_order IS NULL, j.route_order
+        GROUP BY j.job_id, p.property_id, c.customer_id
+        ORDER BY j.scheduled_date, j.route_order IS NULL, j.route_order
     ");
     $stmt->bind_param($types, ...$params);
     $stmt->execute();
@@ -194,7 +239,7 @@ if ($action === "day") {
     send(list_jobs("j.employee_id IS NULL AND j.status = ?", "s", [$status]));
 
 } elseif ($action === "assign") {
-    // Manager: set the applicator, date and stop number for a visit
+    // Manager: set the applicator(s), date and stop number for a visit
     require_manager();
     $data = get_json();
     $job = find_job(intval($data["job_id"] ?? 0));
@@ -203,16 +248,26 @@ if ($action === "day") {
         send(["error" => "Only scheduled visits can be changed"]);
     }
 
-    $employee_id = ($data["employee_id"] ?? "") === "" ? null : intval($data["employee_id"]);
-    $route_order = ($data["route_order"] ?? "") === "" ? null : intval($data["route_order"]);
+    $employee_id = optional_int($data["employee_id"] ?? "");
+    $helper_id   = optional_int($data["helper_employee_id"] ?? "");
+    $route_order = optional_int($data["route_order"] ?? "");
     $date = $data["scheduled_date"] ?? "";
 
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
         send(["error" => "Pick a valid date"]);
     }
+    if ($helper_id !== null && $employee_id === null) {
+        send(["error" => "Pick the lead applicator before a second applicator"]);
+    }
+    if ($helper_id !== null && $helper_id === $employee_id) {
+        send(["error" => "The second applicator must be a different person"]);
+    }
 
-    $stmt = $conn->prepare("UPDATE jobs SET employee_id = ?, scheduled_date = ?, route_order = ? WHERE job_id = ?");
-    $stmt->bind_param("isii", $employee_id, $date, $route_order, $job["job_id"]);
+    $stmt = $conn->prepare("
+        UPDATE jobs SET employee_id = ?, helper_employee_id = ?, scheduled_date = ?, route_order = ?
+        WHERE job_id = ?
+    ");
+    $stmt->bind_param("iisii", $employee_id, $helper_id, $date, $route_order, $job["job_id"]);
     $stmt->execute();
 
     send(["message" => "Saved"]);
@@ -233,8 +288,8 @@ if ($action === "day") {
 
     send([
         "properties" => $properties,
-        "treatment_types" => $conn->query("SELECT type_id, name FROM treatment_types WHERE active = 1 ORDER BY name")->fetch_all(MYSQLI_ASSOC),
-        "applicators" => $conn->query("SELECT employee_id, first_name, last_name, certification_number FROM employees WHERE active = 1 ORDER BY last_name")->fetch_all(MYSQLI_ASSOC),
+        "treatment_types" => $conn->query("SELECT type_id, name, default_product_id FROM treatment_types WHERE active = 1 ORDER BY name")->fetch_all(MYSQLI_ASSOC),
+        "applicators" => $conn->query("SELECT employee_id, first_name, last_name, certification_number FROM employees WHERE active = 1 AND role = 'applicator' ORDER BY last_name")->fetch_all(MYSQLI_ASSOC),
         "products" => $conn->query("SELECT product_id, name, unit, mix_rate FROM products WHERE active = 1 ORDER BY name")->fetch_all(MYSQLI_ASSOC)
     ]);
 
@@ -247,6 +302,7 @@ if ($action === "day") {
 
     $property_id = intval($data["property_id"] ?? 0);
     $employee_id = intval($data["employee_id"] ?? 0);
+    $helper_id   = optional_int($data["helper_employee_id"] ?? "");
     $date        = $data["date"] ?? "";
     $start       = $data["start"] ?? "";
     $end         = $data["end"] ?? "";
@@ -258,6 +314,7 @@ if ($action === "day") {
 
     if ($property_id === 0)  send(["error" => "Pick a property"]);
     if ($employee_id === 0)  send(["error" => "Pick the applicator (needed for the record)"]);
+    if ($helper_id === $employee_id) send(["error" => "The second applicator must be a different person"]);
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) send(["error" => "Pick a valid date"]);
     if ($date > date("Y-m-d")) send(["error" => "Past visits can't be in the future"]);
     if (!preg_match('/^\d{2}:\d{2}$/', $start) || !preg_match('/^\d{2}:\d{2}$/', $end)) {
@@ -268,27 +325,33 @@ if ($action === "day") {
 
     $start_time = "$date $start:00";
     $end_time   = "$date $end:00";
+    $warnings = [];
 
     $conn->begin_transaction();
     try {
         $stmt = $conn->prepare("
-            INSERT INTO jobs (property_id, employee_id, scheduled_date, status, start_time, end_time,
-                              temperature_f, wind_mph, conditions, notes)
-            VALUES (?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?)
+            INSERT INTO jobs (property_id, employee_id, helper_employee_id, scheduled_date, status,
+                              start_time, end_time, temperature_f, wind_mph, conditions, notes)
+            VALUES (?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?)
         ");
-        $stmt->bind_param("iisssddss", $property_id, $employee_id, $date, $start_time, $end_time,
+        $stmt->bind_param("iiisssddss", $property_id, $employee_id, $helper_id, $date, $start_time, $end_time,
                           $temperature, $wind, $conditions, $notes);
         $stmt->execute();
-        $job_id = $conn->insert_id;
+        $job = [
+            "job_id" => $conn->insert_id,
+            "property_id" => $property_id,
+            "scheduled_date" => $date,
+            "wind_mph" => $wind
+        ];
 
-        $add_service = $conn->prepare("INSERT INTO job_services (job_id, type_id, notes) VALUES (?, ?, ?)");
+        $add_service = $conn->prepare("INSERT INTO job_services (job_id, type_id) VALUES (?, ?)");
         foreach ($services as $service) {
             $type_id = intval($service["type_id"] ?? 0);
-            $service_notes = trim($service["notes"] ?? "");
-            $add_service->bind_param("iis", $job_id, $type_id, $service_notes);
+            $add_service->bind_param("ii", $job["job_id"], $type_id);
             $add_service->execute();
 
-            save_products($conn->insert_id, $service["products"] ?? [], false);
+            $warning = save_service($job, $conn->insert_id, $type_id, $service, false);
+            if ($warning) $warnings[] = $warning;
         }
 
         $conn->commit();
@@ -297,10 +360,10 @@ if ($action === "day") {
         send(["error" => $e->getMessage()]);
     }
 
-    send(["message" => "Past visit saved", "job_id" => $job_id]);
+    send(["message" => "Past visit saved", "job_id" => $job["job_id"], "warnings" => warning_text($warnings)]);
 
 } elseif ($action === "my_route") {
-    // The logged-in applicator's visits for one day, in route order
+    // The logged-in applicator's visits for one day (as lead or second applicator), in route order
     $date = $_GET["date"] ?? date("Y-m-d");
 
     $stmt = $conn->prepare("
@@ -312,11 +375,11 @@ if ($action === "day") {
         JOIN customers c ON c.customer_id = p.customer_id
         LEFT JOIN job_services js ON js.job_id = j.job_id
         LEFT JOIN treatment_types t ON t.type_id = js.type_id
-        WHERE j.employee_id = ? AND j.scheduled_date = ?
+        WHERE (j.employee_id = ? OR j.helper_employee_id = ?) AND j.scheduled_date = ?
         GROUP BY j.job_id, p.property_id, c.customer_id
         ORDER BY j.route_order IS NULL, j.route_order
     ");
-    $stmt->bind_param("is", $me, $date);
+    $stmt->bind_param("iis", $me, $me, $date);
     $stmt->execute();
     send($stmt->get_result()->fetch_all(MYSQLI_ASSOC));
 
@@ -335,7 +398,8 @@ if ($action === "day") {
     $property = $stmt->get_result()->fetch_assoc();
 
     $stmt = $conn->prepare("
-        SELECT js.job_service_id, js.type_id, js.notes, t.name
+        SELECT js.job_service_id, js.type_id, js.gallons_applied, js.expected_gallons,
+               js.amount_flag, js.notes, t.name, t.default_product_id
         FROM job_services js
         JOIN treatment_types t ON t.type_id = js.type_id
         WHERE js.job_id = ?
@@ -345,8 +409,16 @@ if ($action === "day") {
     $stmt->execute();
     $services = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
+    // Before the visit is done, show the applicator what this property usually takes
+    if ($job["status"] === "scheduled") {
+        foreach ($services as $i => $service) {
+            [$expected, $flag] = check_service_amount($conn, $job, $service["type_id"], null);
+            $services[$i]["expected_gallons"] = $expected;
+        }
+    }
+
     $stmt = $conn->prepare("
-        SELECT sp.job_service_id, sp.gallons_applied, sp.amount_used, pr.name, pr.unit
+        SELECT sp.job_service_id, sp.amount_used, pr.name, pr.unit, pr.mix_rate, pr.epa_reg_number
         FROM service_products sp
         JOIN products pr ON pr.product_id = sp.product_id
         JOIN job_services js ON js.job_service_id = sp.job_service_id
@@ -356,12 +428,15 @@ if ($action === "day") {
     $stmt->execute();
     $products_used = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
-    $applicator = null;
-    if ($job["employee_id"]) {
-        $stmt = $conn->prepare("SELECT first_name, last_name, certification_number FROM employees WHERE employee_id = ?");
-        $stmt->bind_param("i", $job["employee_id"]);
-        $stmt->execute();
-        $applicator = $stmt->get_result()->fetch_assoc();
+    // Lead and second applicator, with cert numbers for the record
+    $applicators = [];
+    $stmt = $conn->prepare("SELECT first_name, last_name, certification_number FROM employees WHERE employee_id = ?");
+    foreach ([$job["employee_id"], $job["helper_employee_id"]] as $employee_id) {
+        if ($employee_id) {
+            $stmt->bind_param("i", $employee_id);
+            $stmt->execute();
+            $applicators[] = $stmt->get_result()->fetch_assoc();
+        }
     }
 
     send([
@@ -369,7 +444,7 @@ if ($action === "day") {
         "property" => $property,
         "services" => $services,
         "products_used" => $products_used,
-        "applicator" => $applicator
+        "applicators" => $applicators
     ]);
 
 } elseif ($action === "start") {
@@ -389,7 +464,7 @@ if ($action === "day") {
 
 } elseif ($action === "finish") {
     // Save the whole visit at once: end time, weather, notes, and every
-    // product used for every service. All or nothing (transaction).
+    // service's gallons and products. All or nothing (transaction).
     $data = get_json();
     $job = find_job(intval($data["job_id"] ?? 0));
 
@@ -400,12 +475,13 @@ if ($action === "day") {
         send(["error" => "Press Start Visit before finishing"]);
     }
 
-    // The services that really belong to this job
-    $stmt = $conn->prepare("SELECT job_service_id FROM job_services WHERE job_id = ?");
+    // The services that really belong to this job: job_service_id => type_id
+    $stmt = $conn->prepare("SELECT job_service_id, type_id FROM job_services WHERE job_id = ?");
     $stmt->bind_param("i", $job["job_id"]);
     $stmt->execute();
-    $valid_services = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), "job_service_id");
+    $valid_services = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), "type_id", "job_service_id");
 
+    $warnings = [];
     $conn->begin_transaction();
     try {
         // 1. The visit itself
@@ -422,21 +498,16 @@ if ($action === "day") {
         ");
         $stmt->bind_param("ddssi", $temperature, $wind, $conditions, $notes, $job["job_id"]);
         $stmt->execute();
+        $job["wind_mph"] = $wind;
 
-        // 2. Each service and the products used for it
-        $save_note = $conn->prepare("UPDATE job_services SET notes = ? WHERE job_service_id = ?");
-
+        // 2. Each service: gallons, warning check, products
         foreach ($data["services"] ?? [] as $service) {
             $service_id = intval($service["job_service_id"] ?? 0);
-            if (!in_array($service_id, $valid_services)) {
+            if (!isset($valid_services[$service_id])) {
                 throw new Exception("A service does not belong to this visit");
             }
-
-            $service_notes = trim($service["notes"] ?? "");
-            $save_note->bind_param("si", $service_notes, $service_id);
-            $save_note->execute();
-
-            save_products($service_id, $service["products"] ?? [], true);
+            $warning = save_service($job, $service_id, $valid_services[$service_id], $service, true);
+            if ($warning) $warnings[] = $warning;
         }
 
         // 3. Next visits
@@ -452,7 +523,7 @@ if ($action === "day") {
     if ($scheduled > 0) {
         $message .= " Next visit scheduled for $scheduled service(s).";
     }
-    send(["message" => $message]);
+    send(["message" => $message, "warnings" => warning_text($warnings)]);
 
 } else {
     send(["error" => "Invalid action"]);

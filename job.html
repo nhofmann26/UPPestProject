@@ -19,7 +19,6 @@
     <script>
         let jobId = new URLSearchParams(window.location.search).get("id");
         let visit = null;      // everything from api/jobs.php?action=get
-        let products = [];     // product list for the dropdowns
 
         startPage().then(user => {
             document.getElementById("back").href = homePage(user.role);
@@ -36,7 +35,7 @@
                     return;
                 }
                 visit = visitData;
-                products = productData;
+                setProductList(productData);
                 showInfo();
                 showWork();
             });
@@ -45,8 +44,17 @@
         // ---------- Top card: who, where, what ----------
         function showInfo() {
             let p = visit.property;
-            let a = visit.applicator;
             let serviceNames = visit.services.map(s => esc(s.name)).join(", ");
+            let applicators = visit.applicators.length === 0
+                ? "Not assigned"
+                : visit.applicators.map(a => `${esc(a.first_name)} ${esc(a.last_name)} (Cert # ${esc(a.certification_number)})`).join("<br>");
+
+            // Property details that change how much to spray
+            let details = [];
+            if (p.lot_acres)  details.push(`${parseFloat(p.lot_acres)} acre lot`);
+            if (p.house_sqft) details.push(`${Number(p.house_sqft).toLocaleString()} sq ft house`);
+            if (p.heavy_woods == 1)       details.push("heavy woods");
+            if (p.heavy_landscaping == 1) details.push("heavy landscaping");
 
             document.getElementById("info").innerHTML = `
                 <div class="card">
@@ -54,12 +62,13 @@
                     <h2>${esc(p.first_name)} ${esc(p.last_name)}</h2>
                     <a href="${mapLink(p)}" target="_blank">${esc(p.address)}, ${esc(p.city)}</a><br>
                     ${p.phone ? `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a><br>` : ""}
+                    <span class="muted">${details.join(" &middot; ")}</span>
+                    ${p.near_water == 1 ? `<p class="note">&#9888; Water nearby - note spraying near water on the record.</p>` : ""}
                     ${p.notes ? `<p class="note">${esc(p.notes)}</p>` : ""}
                     <p>
                         <strong>Date:</strong> ${formatDate(visit.job.scheduled_date)}<br>
                         <strong>Services:</strong> ${serviceNames}<br>
-                        <strong>Applicator:</strong>
-                        ${a ? `${esc(a.first_name)} ${esc(a.last_name)} (Cert # ${esc(a.certification_number)})` : "Not assigned"}
+                        <strong>Applicator${visit.applicators.length > 1 ? "s" : ""}:</strong><br>${applicators}
                     </p>
                 </div>
             `;
@@ -105,18 +114,22 @@
             `;
 
             visit.services.forEach(service => {
-                let used = visit.products_used.filter(u => u.job_service_id == service.job_service_id);
-                let lines = used.map(u => {
-                    let amount = `${parseFloat(u.amount_used)} ${esc(u.unit)}`;
-                    return u.gallons_applied !== null
-                        ? `${esc(u.name)}: ${parseFloat(u.gallons_applied)} gal sprayed (${amount} concentrate)`
-                        : `${esc(u.name)}: ${amount}`;
-                }).join("<br>");
+                let used = visit.products_used
+                    .filter(u => u.job_service_id == service.job_service_id)
+                    .map(u => `${esc(u.name)}${u.epa_reg_number ? ` (EPA ${esc(u.epa_reg_number)})` : ""}: ${parseFloat(u.amount_used)} ${esc(u.unit)}`)
+                    .join("<br>");
+
+                let gallons = service.gallons_applied !== null
+                    ? `<strong>${parseFloat(service.gallons_applied)} gal sprayed</strong>
+                       ${service.expected_gallons !== null ? `<span class="muted">(about ${parseFloat(service.expected_gallons)} expected)</span>` : ""}<br>`
+                    : "";
 
                 html += `
                     <div class="card">
+                        ${flagLabel(service.amount_flag)}
                         <h3>${esc(service.name)}</h3>
-                        ${lines || "No products recorded"}
+                        ${gallons}
+                        ${used || "No products recorded"}
                         ${service.notes ? `<p>${esc(service.notes)}</p>` : ""}
                     </div>
                 `;
@@ -127,27 +140,13 @@
 
         // ---------- The record-visit form ----------
         // Time is entered once for the whole visit (by Start/Finish),
-        // then each service gets its own product rows.
+        // then each service gets one gallons box and its products.
         function showForm() {
-            let html = `
+            document.getElementById("work").innerHTML = `
                 <div class="card">
                     <strong>Started:</strong> ${formatTime(visit.job.start_time)}
                 </div>
-            `;
-
-            visit.services.forEach(service => {
-                html += `
-                    <div class="card">
-                        <h3>${esc(service.name)}</h3>
-                        <div id="rows-${service.job_service_id}"></div>
-                        <button type="button" class="secondary" onclick="addRow(${service.job_service_id})">+ Add product</button>
-                        <label>Notes for ${esc(service.name)}</label>
-                        <textarea id="notes-${service.job_service_id}" rows="2"></textarea>
-                    </div>
-                `;
-            });
-
-            html += `
+                <div id="services"></div>
                 <div class="card">
                     <h3>Weather</h3>
                     <label for="temperature">Temperature (&deg;F)</label>
@@ -170,23 +169,22 @@
                 <button class="full-width big-button" onclick="finishVisit()">Finish Visit</button>
             `;
 
-            document.getElementById("work").innerHTML = html;
+            let container = document.getElementById("services");
+            visit.services.forEach(service => {
+                let block = addServiceBlock(container, service.job_service_id, service.name, service.default_product_id);
 
-            // Start every service with one product row
-            visit.services.forEach(service => addRow(service.job_service_id));
-        }
-
-        // One product line (addProductRow is shared, in app.js)
-        function addRow(serviceId) {
-            addProductRow(document.getElementById("rows-" + serviceId), products);
+                // Tell the applicator what this property usually takes
+                if (service.expected_gallons !== null) {
+                    block.querySelector(".gallons").placeholder = `About ${parseFloat(service.expected_gallons)} gal expected`;
+                }
+            });
         }
 
         function finishVisit() {
-            let services = visit.services.map(service => ({
-                job_service_id: service.job_service_id,
-                notes: document.getElementById("notes-" + service.job_service_id).value,
-                products: readProductRows(document.getElementById("rows-" + service.job_service_id))
-            }));
+            let services = [];
+            document.querySelectorAll("#services .service-block").forEach(block => {
+                services.push({ job_service_id: block.dataset.key, ...readServiceBlock(block) });
+            });
 
             if (!confirm("Finish this visit? The end time will be recorded now.")) {
                 return;
@@ -203,7 +201,7 @@
                 if (result.error) {
                     document.getElementById("message").innerText = result.error;
                 } else {
-                    alert(result.message);
+                    alert(result.message + (result.warnings ? "\n\n" + result.warnings : ""));
                     loadVisit();
                 }
             });

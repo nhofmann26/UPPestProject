@@ -67,61 +67,121 @@ function mapLink(property) {
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
 }
 
-// ---------- Product rows (used by the visit form and the past-visit form) ----------
-// Each row: product dropdown + amount box. The mix rate and unit are stored
-// on each <option>, so the row can show the concentrate math by itself.
+// ---------- Service blocks (used by the visit form and the past-visit form) ----------
+// One block per service: gallons sprayed (once, for the whole tank) + the
+// products used. Mixed products show their concentrate from the gallons;
+// as-is products (bait) ask how many were used.
+// Pages call setProductList(products) once before adding blocks.
 
-function addProductRow(container, products) {
-    let options = products.map(p => `
-        <option value="${p.product_id}" data-rate="${p.mix_rate ?? ""}" data-unit="${esc(p.unit)}">${esc(p.name)}</option>
+let productList = [];
+
+function setProductList(products) {
+    productList = products;
+}
+
+// Gallons are logged rounded UP to the nearest half gallon (3.2 -> 3.5)
+function roundUpHalf(gallons) {
+    return Math.ceil(gallons * 2) / 2;
+}
+
+// Add a service block to a container. key = job_service_id or type_id.
+function addServiceBlock(container, key, name, defaultProductId) {
+    container.insertAdjacentHTML("beforeend", `
+        <div class="card service-block" data-key="${key}">
+            <h3>${esc(name)}</h3>
+            <label>Gallons sprayed</label>
+            <input type="number" class="gallons" step="0.5" min="0"
+                   oninput="updateServiceBlock(this.closest('.service-block'))">
+            <div class="gallons-note muted"></div>
+            <div class="product-rows"></div>
+            <button type="button" class="secondary"
+                    onclick="addProductRow(this.closest('.service-block'))">+ Add product</button>
+            <label>Notes for ${esc(name)}</label>
+            <textarea class="service-notes" rows="1"></textarea>
+        </div>
+    `);
+    let block = container.lastElementChild;
+    addProductRow(block, defaultProductId);
+    return block;
+}
+
+// One product line in a service block
+function addProductRow(block, productId) {
+    let options = productList.map(p => `
+        <option value="${p.product_id}" data-rate="${p.mix_rate ?? ""}" data-unit="${esc(p.unit)}"
+                ${p.product_id == productId ? "selected" : ""}>${esc(p.name)}</option>
     `).join("");
 
-    container.insertAdjacentHTML("beforeend", `
+    block.querySelector(".product-rows").insertAdjacentHTML("beforeend", `
         <div class="product-row">
             <label>Product</label>
             <select class="product" onchange="updateProductRow(this.parentElement)">${options}</select>
-            <label class="amount-label"></label>
-            <input type="number" class="amount" step="0.01" min="0" oninput="updateProductRow(this.parentElement)">
+            <div class="amount-wrap">
+                <label class="amount-label"></label>
+                <input type="number" class="amount" step="1" min="0">
+            </div>
             <div class="calc muted"></div>
             <button type="button" class="link-button" onclick="this.parentElement.remove()">Remove</button>
         </div>
     `);
-    updateProductRow(container.lastElementChild);
+    updateProductRow(block.querySelector(".product-rows").lastElementChild);
 }
 
-// Mixed products ask for gallons and show the concentrate; as-is products ask for an amount
+// Gallons changed: show the rounding, then update every product's math
+function updateServiceBlock(block) {
+    let gallons = parseFloat(block.querySelector(".gallons").value);
+    let note = "";
+    if (gallons > 0 && roundUpHalf(gallons) !== gallons) {
+        note = `Will be logged as ${roundUpHalf(gallons)} gal (rounded up to the half gallon)`;
+    }
+    block.querySelector(".gallons-note").innerText = note;
+    block.querySelectorAll(".product-row").forEach(updateProductRow);
+}
+
+// Mixed product: show its concentrate. As-is product: ask how many.
 function updateProductRow(row) {
     let option = row.querySelector(".product").selectedOptions[0];
     let rate = option.dataset.rate;
     let unit = option.dataset.unit;
-    let amount = parseFloat(row.querySelector(".amount").value);
+    let gallons = parseFloat(row.closest(".service-block").querySelector(".gallons").value);
 
     if (rate !== "") {
-        row.querySelector(".amount-label").innerText = "Gallons sprayed";
-        row.querySelector(".calc").innerText = amount > 0
-            ? `= ${(amount * rate).toFixed(2)} ${unit} concentrate (${parseFloat(rate)} ${unit}/gal)`
-            : "";
+        row.querySelector(".amount-wrap").style.display = "none";
+        row.querySelector(".calc").innerText = gallons > 0
+            ? `= ${(roundUpHalf(gallons) * rate).toFixed(2)} ${unit} (${parseFloat(rate)} ${unit}/gal)`
+            : "Enter gallons sprayed above";
     } else {
-        row.querySelector(".amount-label").innerText = `Amount used (${unit})`;
+        row.querySelector(".amount-wrap").style.display = "block";
+        row.querySelector(".amount-label").innerText = `How many used (${unit})`;
         row.querySelector(".calc").innerText = "";
     }
 }
 
-// Read every filled-in row in a container, in the format the API expects
-function readProductRows(container) {
-    let used = [];
-    container.querySelectorAll(".product-row").forEach(row => {
+// Read one block in the format the API expects
+function readServiceBlock(block) {
+    let products = [];
+    block.querySelectorAll(".product-row").forEach(row => {
         let option = row.querySelector(".product").selectedOptions[0];
-        let amount = row.querySelector(".amount").value;
-        if (amount === "") return;   // skip empty rows
-
         if (option.dataset.rate !== "") {
-            used.push({ product_id: option.value, gallons_applied: amount });
+            products.push({ product_id: option.value });
         } else {
-            used.push({ product_id: option.value, amount_used: amount });
+            let amount = row.querySelector(".amount").value;
+            if (amount !== "") products.push({ product_id: option.value, amount_used: amount });
         }
     });
-    return used;
+
+    return {
+        gallons_applied: block.querySelector(".gallons").value,
+        notes: block.querySelector(".service-notes").value,
+        products: products
+    };
+}
+
+// "overspray" / "ineffective" -> a label with an icon (never color alone)
+function flagLabel(flag) {
+    if (flag === "overspray")   return `<span class="badge flag">&#9888; Overspray</span>`;
+    if (flag === "ineffective") return `<span class="badge flag">&#9888; Ineffective risk</span>`;
+    return "";
 }
 
 // The first page each role sees after logging in

@@ -21,8 +21,10 @@ HTML page → `api()` in `js/app.js` → `api/<thing>.php` → `api/config.php` 
 - `api/config.php` - database connection and helper functions
 - `api/config.local.php` - database login (not in git, copy from `config.local.example.php`)
 - `api/login.php` - login, logout, current user
+- `api/amounts.php` - spray amount rules: half-gallon rounding, expected gallons, overspray / ineffective warnings
 - `sql/schema.sql` - tables
-- `sql/seed.sql` - sample data
+- `sql/seed.sql` - sample data (generated - don't edit by hand)
+- `tools/generate_data.php` - makes `sql/seed.sql`: a sample company with 2 seasons of visits (not uploaded to the server)
 
 ## Local Setup (XAMPP)
 1. Clone this repo into `C:\xampp\htdocs\pestapp`
@@ -31,4 +33,14 @@ HTML page → `api()` in `js/app.js` → `api/<thing>.php` → `api/config.php` 
 4. Select it, Import `sql/schema.sql`, then Import `sql/seed.sql`
 5. Open `http://localhost:8080/pestapp/`
 
-Demo logins (password `demo123`): `manager@pestapp.test`, `tyler@pestapp.test`
+Demo logins (password `demo123`): `manager@pestapp.test`, `tyler@pestapp.test`, `emma@pestapp.test`,
+`megan@pestapp.test`, `jake@pestapp.test`, `luis@pestapp.test` (Jake and Luis work as a two-person crew)
+
+## Regenerating the Sample Data
+From the project folder: `C:\xampp\php\php.exe tools\generate_data.php > sql\seed.sql`,
+then import `sql/schema.sql` and `sql/seed.sql` again (this wipes all data).
+
+## Deploying (InfinityFree)
+Upload the `.html` files and the `api`, `css`, `js` folders to `htdocs/pestapp/`.
+Don't upload `.git`, `sql`, `tools`, or your local `api/config.local.php` - the server keeps its own.
+Open `api/check.php` to confirm the database connects.

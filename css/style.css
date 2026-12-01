@@ -132,6 +132,7 @@ button:hover {
 .badge.scheduled { background: #dbe9ff; }
 .badge.completed { background: #d4edda; }
 .badge.skipped   { background: #f8d7da; }
+.badge.flag      { background: #fff3cd; margin-left: 5px; }   /* amount warnings: always with an icon + words */
 
 .big-button {
     padding: 18px;
@@ -180,7 +181,7 @@ button:hover {
 /* Date / applicator / stop # side by side on a computer, stacked on a phone */
 .assign-controls {
     display: grid;
-    grid-template-columns: 1fr 1fr 100px;
+    grid-template-columns: 1fr 1fr 1fr 100px;
     gap: 10px;
 }
 

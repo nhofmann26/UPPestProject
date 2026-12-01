@@ -17,7 +17,7 @@ try {
     require __DIR__ . "/config.local.php";
     $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
     $report["database"] = "connected";
-    $report["tables"] = $conn->query("SHOW TABLES")->num_rows;   // should be 9
+    $report["tables"] = $conn->query("SHOW TABLES")->num_rows;   // should be 10
     $report["employees"] = $conn->query("SELECT COUNT(*) AS n FROM employees")->fetch_assoc()["n"];
 } catch (Throwable $e) {
     $report["database"] = "FAILED: " . $e->getMessage();

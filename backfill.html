@@ -28,6 +28,9 @@
             <label for="applicator">Applicator</label>
             <select id="applicator"></select>
 
+            <label for="helper">Second applicator (if two worked together)</label>
+            <select id="helper"></select>
+
             <label for="date">Date</label>
             <input type="date" id="date">
 
@@ -94,13 +97,15 @@
             api("api/jobs.php?action=backfill_options").then(result => {
                 options = result;
 
-                document.getElementById("applicator").innerHTML =
-                    `<option value="">Choose...</option>` +
-                    options.applicators.map(a => `
-                        <option value="${a.employee_id}">
-                            ${esc(a.first_name)} ${esc(a.last_name)} (Cert # ${esc(a.certification_number)})
-                        </option>
-                    `).join("");
+                setProductList(options.products);
+
+                let people = options.applicators.map(a => `
+                    <option value="${a.employee_id}">
+                        ${esc(a.first_name)} ${esc(a.last_name)} (Cert # ${esc(a.certification_number)})
+                    </option>
+                `).join("");
+                document.getElementById("applicator").innerHTML = `<option value="">Choose...</option>` + people;
+                document.getElementById("helper").innerHTML = `<option value="">None</option>` + people;
 
                 document.getElementById("service-checkboxes").innerHTML =
                     options.treatment_types.map(t => `
@@ -143,9 +148,9 @@
             });
         }
 
-        // ---------- One card per checked service, with product rows ----------
+        // ---------- One block per checked service (gallons + products) ----------
         function toggleService(typeId, checked) {
-            let existing = document.getElementById("svc-" + typeId);
+            let existing = document.querySelector(`#service-sections .service-block[data-key="${typeId}"]`);
 
             if (!checked) {
                 if (existing) existing.remove();
@@ -154,28 +159,14 @@
             if (existing) return;
 
             let type = options.treatment_types.find(t => t.type_id == typeId);
-            document.getElementById("service-sections").insertAdjacentHTML("beforeend", `
-                <div class="card" id="svc-${typeId}" data-type="${typeId}">
-                    <h3>${esc(type.name)}</h3>
-                    <div id="rows-${typeId}"></div>
-                    <button type="button" class="secondary"
-                            onclick="addProductRow(document.getElementById('rows-${typeId}'), options.products)">+ Add product</button>
-                    <label>Notes for ${esc(type.name)}</label>
-                    <textarea class="service-notes" rows="1"></textarea>
-                </div>
-            `);
-            addProductRow(document.getElementById("rows-" + typeId), options.products);
+            addServiceBlock(document.getElementById("service-sections"), typeId, type.name, type.default_product_id);
         }
 
         // ---------- Save, then get ready for the next visit ----------
         function saveVisit() {
             let services = [];
-            document.querySelectorAll("#service-sections > .card").forEach(card => {
-                services.push({
-                    type_id: card.dataset.type,
-                    notes: card.querySelector(".service-notes").value,
-                    products: readProductRows(card.querySelector("#rows-" + card.dataset.type))
-                });
+            document.querySelectorAll("#service-sections .service-block").forEach(block => {
+                services.push({ type_id: block.dataset.key, ...readServiceBlock(block) });
             });
 
             let propertySelect = document.getElementById("property");
@@ -183,6 +174,7 @@
             api("api/jobs.php?action=backfill", {
                 property_id: propertySelect.value,
                 employee_id: document.getElementById("applicator").value,
+                helper_employee_id: document.getElementById("helper").value,
                 date: document.getElementById("date").value,
                 start: document.getElementById("start").value,
                 end: document.getElementById("end").value,
@@ -204,7 +196,8 @@
                 savedCount++;
                 saved.insertAdjacentHTML("afterbegin", `
                     <a href="job.html?id=${result.job_id}">${formatDate(document.getElementById("date").value)}</a>
-                    - ${esc(label)}<br>
+                    - ${esc(label)}
+                    ${result.warnings ? `<br><span class="error">&#9888; ${esc(result.warnings)}</span>` : ""}<br>
                 `);
 
                 // Ready for the next stop: next start = this end time
