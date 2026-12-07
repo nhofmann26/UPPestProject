@@ -9,12 +9,10 @@ import argparse
 import re
 from datetime import datetime
 from pathlib import Path
-
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
-
 import matplotlib
 matplotlib.use("Agg") # save charts to files
 import matplotlib.pyplot as plt
@@ -72,7 +70,8 @@ def load_visits(conn):
     df["year"] = df["scheduled_date"].dt.year
     return df
 
-# Features, PHP builds the same list in api/predict.php
+# PHP builds the same list in api/predict.php
+# other features
 
 def size_class(basis, acres, sqft):
     """Same size rules as api/amounts.php."""
