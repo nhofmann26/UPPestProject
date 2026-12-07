@@ -1,6 +1,4 @@
-# Pest control app database tables
-# Import this file, then seed.sql, into the pestapp database
-# Importing again wipes and rebuilds every table
+
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS service_products, job_services, jobs, recommended_amounts, products,
@@ -8,7 +6,7 @@ DROP TABLE IF EXISTS service_products, job_services, jobs, recommended_amounts, 
     prediction_models, prediction_runs;
 SET FOREIGN_KEY_CHECKS = 1;
 
-# People
+
 
 # Managers and applicators who log in
 CREATE TABLE employees (
@@ -32,9 +30,7 @@ CREATE TABLE customers (
     created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
-# Places
 
-# A customer can have more than one property
 # Lot size sets mosquito gallons and house size sets spider and wasp gallons
 CREATE TABLE properties (
     property_id       INT AUTO_INCREMENT PRIMARY KEY,
@@ -47,10 +43,10 @@ CREATE TABLE properties (
     house_sqft        INT,
     heavy_woods       TINYINT(1) NOT NULL DEFAULT 0,   # more mosquito spray and Bifen
     heavy_landscaping TINYINT(1) NOT NULL DEFAULT 0,   # about 20 percent more mosquito spray
-    near_water        TINYINT(1) NOT NULL DEFAULT 0,   # noted on the record and Bifen
-    latitude          DECIMAL(9,6),                # used for routing
+    near_water        TINYINT(1) NOT NULL DEFAULT 0,   # noted on record and Bifen
+    latitude          DECIMAL(9,6),                # routing
     longitude         DECIMAL(9,6),
-    notes             TEXT,                        # gate codes, dogs, and so on
+    notes             TEXT,                       
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
 ) ENGINE=InnoDB;
 
