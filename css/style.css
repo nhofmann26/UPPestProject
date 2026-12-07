@@ -1,6 +1,4 @@
-/* ============================================================
-   Shared styles. Built phone-first: applicators use this in the field.
-   ============================================================ */
+/* Shared styles, built for phones first */
 
 body {
     font-family: Arial, sans-serif;
@@ -44,7 +42,7 @@ main {
     margin: 20px auto;
 }
 
-/* Boxes for jobs, customers, etc. */
+/* Boxes for jobs and customers */
 .card {
     background: white;
     border: 1px solid #ddd;
@@ -53,7 +51,7 @@ main {
     margin-bottom: 15px;
 }
 
-/* Forms: full width and large enough to tap on a phone */
+/* Form fields big enough to tap on a phone */
 label {
     display: block;
     font-weight: bold;
@@ -64,7 +62,7 @@ input, select, textarea {
     width: 100%;
     box-sizing: border-box;
     padding: 10px;
-    font-size: 16px;            /* 16px stops phones from zooming in */
+    font-size: 16px;            /* stops phones from zooming in */
     border: 1px solid #bbb;
     border-radius: 6px;
     margin-top: 4px;
@@ -108,7 +106,7 @@ button:hover {
     border-radius: 6px;
 }
 
-/* Whole card is tappable (route list) */
+/* Whole card is tappable */
 .card-link {
     display: block;
     color: inherit;
@@ -132,8 +130,8 @@ button:hover {
 .badge.scheduled { background: #dbe9ff; }
 .badge.completed { background: #d4edda; }
 .badge.skipped   { background: #f8d7da; }
-.badge.inline-badge { float: none; }   /* inside tables, sit in the cell instead of floating right */
-.badge.flag      { background: #fff3cd; margin-left: 5px; }   /* amount warnings: always with an icon + words */
+.badge.inline-badge { float: none; }   /* stays in its table cell */
+.badge.flag      { background: #fff3cd; margin-left: 5px; }   /* amount warnings, always with an icon and words */
 
 .big-button {
     padding: 18px;
@@ -179,7 +177,7 @@ button:hover {
     border-bottom: none;
 }
 
-/* Date / applicator / stop # side by side on a computer, stacked on a phone */
+/* Side by side on a computer, stacked on a phone */
 .assign-controls {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr 100px;
@@ -192,7 +190,7 @@ button:hover {
     }
 }
 
-/* Checkbox + text on one line (labels are normally full-width) */
+/* Checkbox and text on one line */
 label.inline {
     display: inline-flex;
     align-items: center;
@@ -212,7 +210,7 @@ label.inline input {
     padding: 4px 0;
 }
 
-/* Receive stock: amount box + button on one line */
+/* Receive stock box and button on one line */
 .restock {
     display: flex;
     gap: 10px;
@@ -223,7 +221,7 @@ label.inline input {
     white-space: nowrap;
 }
 
-/* Reports: date range row */
+/* Reports date range row */
 .filters {
     display: flex;
     flex-wrap: wrap;
@@ -244,7 +242,7 @@ label.inline input {
     padding: 11px 18px;
 }
 
-/* Reports: headline number tiles */
+/* Reports number tiles */
 .stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -264,7 +262,7 @@ label.inline input {
     font-weight: bold;
 }
 
-/* Reports: tables scroll sideways on a phone instead of squishing */
+/* Tables scroll sideways on a phone */
 .table-wrap {
     overflow-x: auto;
 }
@@ -282,7 +280,7 @@ th, td {
 }
 
 td.wrap {
-    white-space: normal;   /* long service lists wrap instead of stretching the table */
+    white-space: normal;   /* long lists wrap */
 }
 
 th {
@@ -290,7 +288,59 @@ th {
     font-size: 14px;
 }
 
-/* Small centered box, used by the login page */
+/* Dashboard tabs */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    border-bottom: 2px solid #1f4d3a;
+    margin-bottom: 15px;
+}
+
+.tab {
+    background: #e8efeb;
+    color: #1f4d3a;
+    border-radius: 6px 6px 0 0;
+    margin-top: 0;
+}
+
+.tab:hover {
+    background: #d7e7df;
+}
+
+.tab.active,
+.tab.active:hover {
+    background: #1f4d3a;
+    color: white;
+}
+
+/* Model predictions on the property form */
+.prediction-box {
+    background: #f6faf8;
+    border: 1px solid #d7e7df;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 15px;
+}
+
+/* Date box with an arrow on each side */
+.date-step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.date-step input {
+    flex: 1;
+    min-width: 0;
+}
+
+.date-step button {
+    margin-top: 4px;
+    padding: 10px 14px;
+}
+
+/* Small centered box for the login page */
 .narrow {
     max-width: 400px;
     margin: 40px auto;

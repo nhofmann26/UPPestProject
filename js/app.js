@@ -1,9 +1,6 @@
-// ============================================================
-// Shared JavaScript - every page loads this with:
-//   <script src="js/app.js"></script>
-// ============================================================
+// Shared JavaScript loaded by every page
 
-// Menu links for each role. Add new pages here as they are built.
+// Menu links for each role
 const MENU = {
     manager: [
         { text: "Dashboard", href: "dashboard.html" },
@@ -17,9 +14,7 @@ const MENU = {
     ]
 };
 
-// Call an API file. Pass data to send it as a POST.
-//   api("api/jobs.php?action=list").then(jobs => ...)
-//   api("api/jobs.php?action=save", job).then(result => ...)
+// Call an API file, passing data sends a POST
 function api(url, data) {
     let options = {};
     if (data) {
@@ -32,46 +27,73 @@ function api(url, data) {
     return fetch(url, options).then(res => res.json());
 }
 
-// Make database text safe to put inside innerHTML
+// Make database text safe for innerHTML
 function esc(text) {
+    if (text === null || text === undefined) {
+        return "";
+    }
     let div = document.createElement("div");
-    div.innerText = text ?? "";
+    div.innerText = text;
     return div.innerHTML;
 }
 
-// Today's date as "2026-12-01" (local time, for date inputs and API calls)
-function todayString() {
-    let d = new Date();
+// A date as text like 2026-12-04
+function dateString(d) {
     let month = String(d.getMonth() + 1).padStart(2, "0");
     let day = String(d.getDate()).padStart(2, "0");
     return `${d.getFullYear()}-${month}-${day}`;
 }
 
-// "2026-12-01 08:05:00" -> "8:05 AM"
+// Empty text in place of a missing value, for filling in form boxes
+function orBlank(value) {
+    if (value === null || value === undefined) {
+        return "";
+    }
+    return value;
+}
+
+// Today's date for date boxes and API calls
+function todayString() {
+    return dateString(new Date());
+}
+
+// Show a time like 8:05 AM
 function formatTime(dateTime) {
-    if (!dateTime) return "";
+    if (!dateTime) {
+        return "";
+    }
     return new Date(dateTime.replace(" ", "T"))
         .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-// "2026-12-01" -> "Tue, Dec 1, 2026"
+// Show a date like Tue, Dec 1, 2026
 function formatDate(date) {
-    if (!date) return "";
+    if (!date) {
+        return "";
+    }
     return new Date(date + "T00:00:00")
         .toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
 
-// Link that opens a property's address in Google Maps
+// Find the item in a list whose id field matches, or null
+function findById(list, field, id) {
+    for (let i = 0; i < list.length; i++) {
+        if (list[i][field] == id) {
+            return list[i];
+        }
+    }
+    return null;
+}
+
+// Google Maps link for a property
 function mapLink(property) {
     let address = `${property.address}, ${property.city}, ${property.state} ${property.zip}`;
     return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
 }
 
-// ---------- Service blocks (used by the visit form and the past-visit form) ----------
-// One block per service: gallons sprayed (once, for the whole tank) + the
-// products used. Mixed products show their concentrate from the gallons;
-// as-is products (bait) ask how many were used.
-// Pages call setProductList(products) once before adding blocks.
+// Service blocks for the visit form and the past visit form
+// Gallons once per service, then the products used
+// Pages call setProductList once before adding blocks
 
 let productList = [];
 
@@ -79,12 +101,12 @@ function setProductList(products) {
     productList = products;
 }
 
-// Gallons are logged rounded UP to the nearest half gallon (3.2 -> 3.5)
+// Round up to the nearest half gallon
 function roundUpHalf(gallons) {
     return Math.ceil(gallons * 2) / 2;
 }
 
-// Add a service block to a container. key = job_service_id or type_id.
+// Add a service block, key is the job service id or type id
 function addServiceBlock(container, key, name, defaultProductId) {
     container.insertAdjacentHTML("beforeend", `
         <div class="card service-block" data-key="${key}">
@@ -107,10 +129,20 @@ function addServiceBlock(container, key, name, defaultProductId) {
 
 // One product line in a service block
 function addProductRow(block, productId) {
-    let options = productList.map(p => `
-        <option value="${p.product_id}" data-rate="${p.mix_rate ?? ""}" data-unit="${esc(p.unit)}"
-                ${p.product_id == productId ? "selected" : ""}>${esc(p.name)}</option>
-    `).join("");
+    let options = "";
+    productList.forEach(p => {
+        let rate = "";
+        if (p.mix_rate !== null) {
+            rate = p.mix_rate;
+        }
+        let selected = "";
+        if (p.product_id == productId) {
+            selected = "selected";
+        }
+        options += `
+            <option value="${p.product_id}" data-rate="${rate}" data-unit="${esc(p.unit)}" ${selected}>${esc(p.name)}</option>
+        `;
+    });
 
     block.querySelector(".product-rows").insertAdjacentHTML("beforeend", `
         <div class="product-row">
@@ -127,7 +159,7 @@ function addProductRow(block, productId) {
     updateProductRow(block.querySelector(".product-rows").lastElementChild);
 }
 
-// Gallons changed: show the rounding, then update every product's math
+// Gallons changed, update the rounding note and product math
 function updateServiceBlock(block) {
     let gallons = parseFloat(block.querySelector(".gallons").value);
     let note = "";
@@ -135,10 +167,12 @@ function updateServiceBlock(block) {
         note = `Will be logged as ${roundUpHalf(gallons)} gal (rounded up to the half gallon)`;
     }
     block.querySelector(".gallons-note").innerText = note;
-    block.querySelectorAll(".product-row").forEach(updateProductRow);
+    block.querySelectorAll(".product-row").forEach(row => {
+        updateProductRow(row);
+    });
 }
 
-// Mixed product: show its concentrate. As-is product: ask how many.
+// Mixed products show concentrate, bait products ask how many
 function updateProductRow(row) {
     let option = row.querySelector(".product").selectedOptions[0];
     let rate = option.dataset.rate;
@@ -147,9 +181,12 @@ function updateProductRow(row) {
 
     if (rate !== "") {
         row.querySelector(".amount-wrap").style.display = "none";
-        row.querySelector(".calc").innerText = gallons > 0
-            ? `= ${(roundUpHalf(gallons) * rate).toFixed(2)} ${unit} (${parseFloat(rate)} ${unit}/gal)`
-            : "Enter gallons sprayed above";
+        if (gallons > 0) {
+            let concentrate = (roundUpHalf(gallons) * rate).toFixed(2);
+            row.querySelector(".calc").innerText = `= ${concentrate} ${unit} (${parseFloat(rate)} ${unit}/gal)`;
+        } else {
+            row.querySelector(".calc").innerText = "Enter gallons sprayed above";
+        }
     } else {
         row.querySelector(".amount-wrap").style.display = "block";
         row.querySelector(".amount-label").innerText = `How many used (${unit})`;
@@ -157,7 +194,7 @@ function updateProductRow(row) {
     }
 }
 
-// Read one block in the format the API expects
+// Read one block for the API
 function readServiceBlock(block) {
     let products = [];
     block.querySelectorAll(".product-row").forEach(row => {
@@ -166,7 +203,9 @@ function readServiceBlock(block) {
             products.push({ product_id: option.value });
         } else {
             let amount = row.querySelector(".amount").value;
-            if (amount !== "") products.push({ product_id: option.value, amount_used: amount });
+            if (amount !== "") {
+                products.push({ product_id: option.value, amount_used: amount });
+            }
         }
     });
 
@@ -177,22 +216,56 @@ function readServiceBlock(block) {
     };
 }
 
-// "overspray" / "ineffective" -> a label with an icon (never color alone)
+// Warning label with an icon and words
 function flagLabel(flag) {
-    if (flag === "overspray")   return `<span class="badge flag">&#9888; Overspray</span>`;
-    if (flag === "ineffective") return `<span class="badge flag">&#9888; Ineffective risk</span>`;
+    if (flag === "overspray") {
+        return `<span class="badge flag">&#9888; Overspray</span>`;
+    }
+    if (flag === "ineffective") {
+        return `<span class="badge flag">&#9888; Ineffective risk</span>`;
+    }
     return "";
 }
 
-// The first page each role sees after logging in
-function homePage(role) {
-    return role === "manager" ? "dashboard.html" : "route.html";
+// Day arrows
+// Back and forward buttons for date boxes with the day-arrows class
+// They fire the normal change event so the page reloads
+
+function addDayArrows(input) {
+    let wrapper = document.createElement("div");
+    wrapper.className = "date-step";
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.innerHTML = `
+        <button type="button" class="secondary" aria-label="Previous day" onclick="shiftDay(this, -1)">&#9664;</button>
+        <button type="button" class="secondary" aria-label="Next day" onclick="shiftDay(this, 1)">&#9654;</button>
+    `;
+    wrapper.insertBefore(input, wrapper.lastElementChild);   // between the two buttons
 }
 
-// Run at the top of every page except login.
-// Sends logged-out users to the login page, blocks the wrong role,
-// builds the header menu, and gives back the logged-in user.
-//   startPage("manager").then(user => { ...load page data... });
+function shiftDay(button, days) {
+    let input = button.parentElement.querySelector("input[type=date]");
+    if (!input.value) {
+        input.value = todayString();
+    }
+    let parts = input.value.split("-");
+    let year = parseInt(parts[0]);
+    let month = parseInt(parts[1]);
+    let day = parseInt(parts[2]);
+    let d = new Date(year, month - 1, day + days);
+    input.value = dateString(d);
+    input.dispatchEvent(new Event("change"));
+}
+
+// First page each role sees after logging in
+function homePage(role) {
+    if (role === "manager") {
+        return "dashboard.html";
+    }
+    return "route.html";
+}
+
+// Run at the top of every page except login
+// Checks the login and role, then builds the menu
 function startPage(requiredRole) {
     return api("api/login.php?action=me").then(user => {
         if (user.error) {
@@ -204,9 +277,14 @@ function startPage(requiredRole) {
             return Promise.reject("Wrong role");
         }
 
-        let links = MENU[user.role]
-            .map(link => `<a href="${link.href}">${link.text}</a>`)
-            .join("");
+        let links = "";
+        MENU[user.role].forEach(link => {
+            links += `<a href="${link.href}">${link.text}</a>`;
+        });
+
+        document.querySelectorAll("input[type=date].day-arrows").forEach(input => {
+            addDayArrows(input);
+        });
 
         document.getElementById("header").innerHTML = `
             <h1>UP Pest</h1>

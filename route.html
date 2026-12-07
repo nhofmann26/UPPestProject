@@ -13,7 +13,7 @@
         <h2>My Route</h2>
 
         <label for="date">Day</label>
-        <input type="date" id="date" onchange="loadRoute()">
+        <input type="date" id="date" class="day-arrows" onchange="loadRoute()">
 
         <h3 id="summary"></h3>
         <div id="stops"></div>
@@ -35,7 +35,12 @@
                     return;
                 }
 
-                let done = stops.filter(s => s.status === "completed").length;
+                let done = 0;
+                stops.forEach(stop => {
+                    if (stop.status === "completed") {
+                        done++;
+                    }
+                });
                 document.getElementById("summary").innerText =
                     `${formatDate(date)}: ${done} of ${stops.length} stops done`;
 
@@ -53,13 +58,21 @@
                         time = `Started ${formatTime(stop.start_time)}`;
                     }
 
+                    let stopNumber = "";
+                    if (stop.route_order) {
+                        stopNumber = "Stop " + stop.route_order + ": ";
+                    }
+                    if (time) {
+                        time = `<br><span class="muted">${time}</span>`;
+                    }
+
                     html += `
                         <a class="card card-link" href="job.html?id=${stop.job_id}">
                             <span class="badge ${stop.status}">${stop.status}</span>
-                            <strong>${stop.route_order ? "Stop " + stop.route_order + ": " : ""}${esc(stop.first_name)} ${esc(stop.last_name)}</strong><br>
+                            <strong>${stopNumber}${esc(stop.first_name)} ${esc(stop.last_name)}</strong><br>
                             ${esc(stop.address)}, ${esc(stop.city)}<br>
                             <span class="muted">${esc(stop.services)}</span>
-                            ${time ? `<br><span class="muted">${time}</span>` : ""}
+                            ${time}
                         </a>
                     `;
                 });

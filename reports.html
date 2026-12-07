@@ -13,15 +13,15 @@
     <main>
         <h2>Reports</h2>
 
-        <!-- Date range and export, in one row above everything -->
+        <!-- Date range and export -->
         <div class="card filters">
             <div>
                 <label for="from">From</label>
-                <input type="date" id="from" onchange="loadReport()">
+                <input type="date" class="day-arrows" id="from" onchange="loadReport()">
             </div>
             <div>
                 <label for="to">To</label>
-                <input type="date" id="to" onchange="loadReport()">
+                <input type="date" class="day-arrows" id="to" onchange="loadReport()">
             </div>
             <div>
                 <a id="export" class="button-link" href="#">Download CSV</a>
@@ -30,7 +30,7 @@
 
         <div id="low-stock"></div>
 
-        <!-- Headline numbers -->
+        <!-- Totals -->
         <div class="stats">
             <div class="stat"><div class="stat-value" id="stat-visits">-</div><div class="muted">Visits completed</div></div>
             <div class="stat"><div class="stat-value" id="stat-gallons">-</div><div class="muted">Gallons sprayed</div></div>
@@ -74,26 +74,31 @@
 
         startPage("manager").then(() => {
             let today = todayString();
-            document.getElementById("from").value = today.substring(0, 4) + "-01-01";   // Jan 1 this year
+            document.getElementById("from").value = today.substring(0, 4) + "-01-01";   // January 1 this year
             document.getElementById("to").value = today;
             loadReport();
         });
 
-        // Build a simple table from rows. columns = [[heading, function(row) -> text], ...]
-        function table(rows, columns) {
-            if (rows.length === 0) {
+        // Wrap table rows with a header row
+        function makeTable(headers, rows) {
+            if (rows === "") {
                 return `<p class="muted">Nothing in this date range.</p>`;
             }
-            let head = columns.map(c => `<th>${c[0]}</th>`).join("");
-            let body = rows.map(row =>
-                "<tr>" + columns.map(c => `<td>${c[1](row)}</td>`).join("") + "</tr>"
-            ).join("");
-            return `<div class="table-wrap"><table><tr>${head}</tr>${body}</table></div>`;
+            let head = "";
+            headers.forEach(h => {
+                head += `<th>${h}</th>`;
+            });
+            return `<div class="table-wrap"><table><tr>${head}</tr>${rows}</table></div>`;
         }
 
-        // Number formatting: "1234.5" -> "1,234.5", empty -> "-"
-        function num(value, decimals = 1) {
-            if (value === null || value === undefined) return "-";
+        // Format numbers with commas, one decimal unless told otherwise
+        function num(value, decimals) {
+            if (value === null || value === undefined) {
+                return "-";
+            }
+            if (decimals === undefined) {
+                decimals = 1;
+            }
             return Number(value).toLocaleString([], { maximumFractionDigits: decimals });
         }
 
@@ -109,77 +114,158 @@
                     alert(r.error);
                     return;
                 }
-
-                // Low stock warning (icon + words, not just color)
-                document.getElementById("low-stock").innerHTML = r.low_stock.length === 0 ? "" : `
-                    <div class="card warning">
-                        <strong>&#9888; Low stock:</strong>
-                        ${r.low_stock.map(p => `${esc(p.name)} (${num(p.quantity_on_hand)} ${esc(p.unit)} left)`).join(", ")}
-                        - <a href="products.html">Products</a>
-                    </div>
-                `;
-
-                // Headline numbers
-                let t = r.totals;
-                document.getElementById("stat-visits").innerText = num(t.visits, 0);
-                document.getElementById("stat-gallons").innerText = num(t.gallons);
-                document.getElementById("stat-hours").innerText = num(t.minutes / 60);
-                document.getElementById("stat-avg").innerText = t.visits > 0 ? num(t.minutes / t.visits, 0) : "-";
-                document.getElementById("stat-warnings").innerText = num(t.warnings, 0);
-
+                showLowStock(r.low_stock);
+                showTotals(r.totals);
                 showChart(r.weekly);
-
-                document.getElementById("by-product").innerHTML = table(r.by_product, [
-                    ["Product", row => esc(row.name)],
-                    ["EPA Reg. No.", row => esc(row.epa_reg_number) || "-"],
-                    ["Times used", row => num(row.times_used, 0)],
-                    ["Amount used", row => `${num(row.amount, 2)} ${esc(row.unit)}`]
-                ]);
-
-                document.getElementById("by-service").innerHTML = table(r.by_service, [
-                    ["Service", row => esc(row.name)],
-                    ["Times done", row => num(row.times_done, 0)],
-                    ["Gallons sprayed", row => num(row.gallons)],
-                    ["Avg gal / visit", row => num(row.avg_gallons)],
-                    ["Gal per acre", row => row.size_basis === "lot" ? num(row.gal_per_acre) : "-"],
-                    ["Gal per 1,000 sq ft house", row => row.size_basis === "house" ? num(row.gal_per_1000_house, 2) : "-"],
-                    ["Warnings", row => num(row.warnings, 0)]
-                ]);
-
-                document.getElementById("by-applicator").innerHTML = table(r.by_applicator, [
-                    ["Applicator", row => `${esc(row.first_name)} ${esc(row.last_name)}`],
-                    ["Visits", row => num(row.visits, 0)],
-                    ["With a partner", row => num(row.team_visits, 0)],
-                    ["Avg minutes", row => num(row.avg_minutes, 0)],
-                    ["Gallons sprayed", row => num(row.gallons)],
-                    ["Overspray", row => num(row.overspray, 0)],
-                    ["Ineffective risk", row => num(row.ineffective, 0)]
-                ]);
-
-                document.getElementById("flagged").innerHTML = table(r.flagged, [
-                    ["Date", row => `<a href="job.html?id=${row.job_id}">${formatDate(row.scheduled_date)}</a>`],
-                    ["Warning", row => flagLabel(row.amount_flag)],
-                    ["Service", row => esc(row.service)],
-                    ["Logged", row => num(row.gallons_applied) + " gal"],
-                    ["Expected", row => num(row.expected_gallons) + " gal"],
-                    ["Applicator", row => esc(row.applicator)],
-                    ["Customer", row => `${esc(row.customer)}, ${esc(row.address)}`]
-                ]);
+                showProducts(r.by_product);
+                showServices(r.by_service);
+                showApplicators(r.by_applicator);
+                showFlagged(r.flagged);
             });
         }
 
-        // One series, so no legend - the card title names it. Hover shows the week and value.
+        // Low stock warning
+        function showLowStock(lowStock) {
+            if (lowStock.length === 0) {
+                document.getElementById("low-stock").innerHTML = "";
+                return;
+            }
+            let names = [];
+            lowStock.forEach(p => {
+                names.push(`${esc(p.name)} (${num(p.quantity_on_hand)} ${esc(p.unit)} left)`);
+            });
+            document.getElementById("low-stock").innerHTML = `
+                <div class="card warning">
+                    <strong>&#9888; Low stock:</strong>
+                    ${names.join(", ")}
+                    - <a href="products.html">Products</a>
+                </div>
+            `;
+        }
+
+        function showTotals(t) {
+            document.getElementById("stat-visits").innerText = num(t.visits, 0);
+            document.getElementById("stat-gallons").innerText = num(t.gallons);
+            document.getElementById("stat-hours").innerText = num(t.minutes / 60);
+            document.getElementById("stat-avg").innerText = "-";
+            if (t.visits > 0) {
+                document.getElementById("stat-avg").innerText = num(t.minutes / t.visits, 0);
+            }
+            document.getElementById("stat-warnings").innerText = num(t.warnings, 0);
+        }
+
+        function showProducts(list) {
+            let rows = "";
+            list.forEach(row => {
+                let epa = "-";
+                if (row.epa_reg_number) {
+                    epa = esc(row.epa_reg_number);
+                }
+                rows += `
+                    <tr>
+                        <td>${esc(row.name)}</td>
+                        <td>${epa}</td>
+                        <td>${num(row.times_used, 0)}</td>
+                        <td>${num(row.amount, 2)} ${esc(row.unit)}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById("by-product").innerHTML =
+                makeTable(["Product", "EPA Reg. No.", "Times used", "Amount used"], rows);
+        }
+
+        // Mosquito goes by acres, spider and wasp by house size
+        function showServices(list) {
+            let rows = "";
+            list.forEach(row => {
+                let perAcre = "-";
+                let perHouse = "-";
+                if (row.size_basis === "lot") {
+                    perAcre = num(row.gal_per_acre);
+                }
+                if (row.size_basis === "house") {
+                    perHouse = num(row.gal_per_1000_house, 2);
+                }
+                rows += `
+                    <tr>
+                        <td>${esc(row.name)}</td>
+                        <td>${num(row.times_done, 0)}</td>
+                        <td>${num(row.gallons)}</td>
+                        <td>${num(row.avg_gallons)}</td>
+                        <td>${perAcre}</td>
+                        <td>${perHouse}</td>
+                        <td>${num(row.warnings, 0)}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById("by-service").innerHTML = makeTable(
+                ["Service", "Times done", "Gallons sprayed", "Avg gal / visit", "Gal per acre", "Gal per 1,000 sq ft house", "Warnings"],
+                rows);
+        }
+
+        function showApplicators(list) {
+            let rows = "";
+            list.forEach(row => {
+                rows += `
+                    <tr>
+                        <td>${esc(row.first_name)} ${esc(row.last_name)}</td>
+                        <td>${num(row.visits, 0)}</td>
+                        <td>${num(row.team_visits, 0)}</td>
+                        <td>${num(row.avg_minutes, 0)}</td>
+                        <td>${num(row.gallons)}</td>
+                        <td>${num(row.overspray, 0)}</td>
+                        <td>${num(row.ineffective, 0)}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById("by-applicator").innerHTML = makeTable(
+                ["Applicator", "Visits", "With a partner", "Avg minutes", "Gallons sprayed", "Overspray", "Ineffective risk"],
+                rows);
+        }
+
+        function showFlagged(list) {
+            let rows = "";
+            list.forEach(row => {
+                rows += `
+                    <tr>
+                        <td><a href="job.html?id=${row.job_id}">${formatDate(row.scheduled_date)}</a></td>
+                        <td>${flagLabel(row.amount_flag)}</td>
+                        <td>${esc(row.service)}</td>
+                        <td>${num(row.gallons_applied)} gal</td>
+                        <td>${num(row.expected_gallons)} gal</td>
+                        <td>${esc(row.applicator)}</td>
+                        <td>${esc(row.customer)}, ${esc(row.address)}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById("flagged").innerHTML = makeTable(
+                ["Date", "Warning", "Service", "Logged", "Expected", "Applicator", "Customer"],
+                rows);
+        }
+
+        // One line so no legend is needed
         function showChart(weekly) {
-            if (chart) chart.destroy();
-            document.getElementById("chart-empty").innerText =
-                weekly.length === 0 ? "No spraying in this date range." : "";
+            if (chart) {
+                chart.destroy();
+            }
+            document.getElementById("chart-empty").innerText = "";
+            if (weekly.length === 0) {
+                document.getElementById("chart-empty").innerText = "No spraying in this date range.";
+            }
+
+            let labels = [];
+            let gallons = [];
+            weekly.forEach(w => {
+                labels.push("Week of " + formatDate(w.week_start));
+                gallons.push(parseFloat(w.gallons));
+            });
 
             chart = new Chart(document.getElementById("weekly-chart"), {
                 type: "line",
                 data: {
-                    labels: weekly.map(w => "Week of " + formatDate(w.week_start)),
+                    labels: labels,
                     datasets: [{
-                        data: weekly.map(w => parseFloat(w.gallons)),
+                        data: gallons,
                         borderColor: "#1f8a5c",
                         backgroundColor: "#1f8a5c",
                         borderWidth: 2,

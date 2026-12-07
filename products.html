@@ -13,7 +13,7 @@
         <h2>Products</h2>
         <div id="products"></div>
 
-        <!-- Add / edit form -->
+        <!-- Add or edit a product -->
         <div class="card" id="product-form">
             <h3 id="form-title">Add a Product</h3>
             <label for="name">Name</label>
@@ -40,9 +40,11 @@
     <script src="js/app.js"></script>
     <script>
         let products = [];
-        let editingId = "";   // blank = adding a new product
+        let editingId = "";   // blank when adding
 
-        startPage("manager").then(loadProducts);
+        startPage("manager").then(() => {
+            loadProducts();
+        });
 
         function loadProducts() {
             api("api/products.php?action=all").then(list => {
@@ -51,16 +53,32 @@
                 let html = "";
                 products.forEach(p => {
                     let low = p.active == 1 && parseFloat(p.quantity_on_hand) <= parseFloat(p.reorder_level);
-                    let rate = p.mix_rate !== null
-                        ? `${parseFloat(p.mix_rate)} ${esc(p.unit)}/gal`
-                        : "Used as-is";
+                    let rate = "Used as-is";
+                    if (p.mix_rate !== null) {
+                        rate = `${parseFloat(p.mix_rate)} ${esc(p.unit)}/gal`;
+                    }
+
+                    // Badges for inactive and low stock
+                    let cardClass = "card";
+                    let badges = "";
+                    if (p.active == 0) {
+                        badges += `<span class="badge">inactive</span>`;
+                    }
+                    if (low) {
+                        cardClass = "card warning";
+                        badges += `<span class="badge skipped">&#9888; Low stock</span>`;
+                    }
+
+                    let epa = "not set";
+                    if (p.epa_reg_number) {
+                        epa = esc(p.epa_reg_number);
+                    }
 
                     html += `
-                        <div class="card ${low ? "warning" : ""}">
-                            ${p.active == 0 ? `<span class="badge">inactive</span>` : ""}
-                            ${low ? `<span class="badge skipped">&#9888; Low stock</span>` : ""}
+                        <div class="${cardClass}">
+                            ${badges}
                             <strong>${esc(p.name)}</strong><br>
-                            <span class="muted">EPA Reg. No. ${esc(p.epa_reg_number) || "not set"} &middot; ${rate}</span>
+                            <span class="muted">EPA Reg. No. ${epa} &middot; ${rate}</span>
                             <p><strong>On hand:</strong> ${parseFloat(p.quantity_on_hand)} ${esc(p.unit)}
                                <span class="muted">(warn at ${parseFloat(p.reorder_level)})</span></p>
 
@@ -90,16 +108,19 @@
         }
 
         function editProduct(id) {
-            let p = products.find(p => p.product_id == id);
+            let p = findById(products, "product_id", id);
             editingId = id;
             document.getElementById("form-title").innerText = "Edit " + p.name;
             document.getElementById("name").value = p.name;
-            document.getElementById("epa_reg_number").value = p.epa_reg_number ?? "";
+            document.getElementById("epa_reg_number").value = orBlank(p.epa_reg_number);
             document.getElementById("unit").value = p.unit;
-            document.getElementById("mix_rate").value = p.mix_rate !== null ? parseFloat(p.mix_rate) : "";
+            document.getElementById("mix_rate").value = "";
+            if (p.mix_rate !== null) {
+                document.getElementById("mix_rate").value = parseFloat(p.mix_rate);
+            }
             document.getElementById("reorder_level").value = parseFloat(p.reorder_level);
             document.getElementById("active").checked = p.active == 1;
-            document.getElementById("starting-stock").style.display = "none";   // stock changes go through Receive Stock
+            document.getElementById("starting-stock").style.display = "none";   // stock changes use Receive Stock
             document.getElementById("product-form").scrollIntoView();
         }
 

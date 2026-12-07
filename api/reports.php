@@ -1,26 +1,21 @@
 <?php
-// ============================================================
-// Reports (manager only). Only completed visits are counted.
-//   GET api/reports.php?action=summary&from=2026-01-01&to=2026-12-31
-//   GET api/reports.php?action=export&from=2026-01-01&to=2026-12-31   (downloads a CSV)
-//
-// Spray gallons come from job_services (one tank per service), so a tank
-// mix like Bifen + Demand is only counted once.
-// ============================================================
+// Reports, manager only, completed visits only
+// Actions: summary, export
+// Gallons come from each service so a tank mix is counted once
 
 require "config.php";
 require_manager();
 
-$action = $_GET["action"] ?? "";
+$action = get_value($_GET, "action");
 
-// Date range, defaulting to this year so far
-$from = $_GET["from"] ?? date("Y-01-01");
-$to   = $_GET["to"]   ?? date("Y-m-d");
+// Date range, this year so far by default
+$from = get_value($_GET, "from", date("Y-01-01"));
+$to   = get_value($_GET, "to", date("Y-m-d"));
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
     send(["error" => "Invalid date range"]);
 }
 
-// Run a report query. $ranges = how many times "BETWEEN ? AND ?" (the date range) appears in it.
+// Run a query, ranges is how many times the date range appears
 function run_report($sql, $ranges = 1) {
     global $conn, $from, $to;
     $types = str_repeat("ss", $ranges);
@@ -30,12 +25,12 @@ function run_report($sql, $ranges = 1) {
         $params[] = $to;
     }
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param($types, ...$params);
+    $stmt->bind_param($types, ...$params);   // ... passes each value in the list separately
     $stmt->execute();
     return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 }
 
-// Completed visits in the range (used inside several queries)
+// Completed visits in the range
 $completed = "j.status = 'completed' AND j.scheduled_date BETWEEN ? AND ?";
 
 
@@ -66,7 +61,7 @@ if ($action === "summary") {
         ORDER BY week_start
     ");
 
-    // Product used
+    // Products used
     $by_product = run_report("
         SELECT pr.name, pr.unit, pr.epa_reg_number,
                COUNT(*) AS times_used,
@@ -80,7 +75,7 @@ if ($action === "summary") {
         ORDER BY pr.name
     ");
 
-    // Per applicator. A visit counts for both people when two worked together.
+    // Per applicator, team visits count for both
     $by_applicator = run_report("
         SELECT e.first_name, e.last_name,
                COUNT(DISTINCT j.job_id) AS visits,
@@ -104,8 +99,7 @@ if ($action === "summary") {
         ORDER BY e.last_name
     ");
 
-    // Per service type: average spray, and spray per acre of lot (mosquito)
-    // or per 1,000 sq ft of house (spider, wasp) - the basis for predictions.
+    // Per service, gallons per acre and per 1000 sq ft of house
     $by_service = run_report("
         SELECT t.name, t.size_basis,
                COUNT(*) AS times_done,
@@ -123,7 +117,7 @@ if ($action === "summary") {
         ORDER BY t.name
     ");
 
-    // Most recent visits that were flagged
+    // Recent flagged visits
     $flagged = run_report("
         SELECT j.job_id, j.scheduled_date, t.name AS service,
                js.gallons_applied, js.expected_gallons, js.amount_flag,
@@ -140,7 +134,7 @@ if ($action === "summary") {
         LIMIT 50
     ");
 
-    // Low stock right now (not tied to the date range)
+    // Low stock right now
     $low_stock = $conn->query("
         SELECT name, unit, quantity_on_hand, reorder_level
         FROM products
@@ -161,8 +155,7 @@ if ($action === "summary") {
     ]);
 
 } elseif ($action === "export") {
-    // Every product application in the range, one row each, as a CSV file
-    // that opens in Excel. Services with no product still get a row.
+    // CSV file with one row per product used
     $rows = run_report("
         SELECT j.scheduled_date AS date,
                TIME_FORMAT(j.start_time, '%H:%i') AS start_time,
@@ -191,7 +184,7 @@ if ($action === "summary") {
         ORDER BY j.scheduled_date, j.start_time, t.name
     ");
 
-    // Replace the JSON header from config.php with a file download
+    // Send a file download instead of JSON
     header("Content-Type: text/csv");
     header("Content-Disposition: attachment; filename=\"applications_{$from}_to_{$to}.csv\"");
 

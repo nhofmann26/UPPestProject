@@ -1,0 +1,51 @@
+service,feature,coefficient
+Mosquito & Tick,(intercept),1.7208
+Mosquito & Tick,acres,3.6873
+Mosquito & Tick,size_medium,5.0894
+Mosquito & Tick,size_medium_large,7.3478
+Mosquito & Tick,size_large,9.8538
+Mosquito & Tick,heavy_woods,5.091
+Mosquito & Tick,heavy_landscaping,2.0407
+Mosquito & Tick,near_water,-0.0569
+Mosquito & Tick,wind_8_12,1.4824
+Mosquito & Tick,wind_12_16,-1.0509
+Mosquito & Tick,temperature_f,-0.0044
+Mosquito & Tick,crew_3,0.3894
+Mosquito & Tick,crew_4,0.9508
+Mosquito & Tick,crew_5,0.4441
+Exterior Spider,(intercept),-0.2372
+Exterior Spider,house_1000_sqft,1.1978
+Exterior Spider,size_medium,2.7099
+Exterior Spider,size_large,4.719
+Exterior Spider,wind_over_12,1.4535
+Exterior Spider,temperature_f,0.0013
+Exterior Spider,crew_3,-0.0234
+Exterior Spider,crew_4,0.4361
+Exterior Spider,crew_5,0.158
+Wasp,(intercept),-0.2485
+Wasp,house_1000_sqft,1.2145
+Wasp,size_medium,2.6788
+Wasp,size_large,4.5707
+Wasp,wind_over_12,1.5074
+Wasp,temperature_f,0.0015
+Wasp,crew_3,-0.0873
+Wasp,crew_4,0.3183
+Wasp,crew_5,0.1246
+Exterior Ant,(intercept),3.0329
+Exterior Ant,house_1000_sqft,-0.103
+Exterior Ant,temperature_f,0.0026
+Exterior Ant,crew_3,-0.032
+Exterior Ant,crew_4,0.2699
+Exterior Ant,crew_5,0.1811
+Interior Spider,(intercept),1.0506
+Interior Spider,house_1000_sqft,0.1332
+Interior Spider,temperature_f,-0.0001
+Interior Spider,crew_3,0.0013
+Interior Spider,crew_4,0.0783
+Interior Spider,crew_5,0.0089
+Interior Ant,(intercept),1.7197
+Interior Ant,house_1000_sqft,0.0522
+Interior Ant,temperature_f,-0.0051
+Interior Ant,crew_3,-0.0271
+Interior Ant,crew_4,0.0713
+Interior Ant,crew_5,0.1169

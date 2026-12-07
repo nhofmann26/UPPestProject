@@ -1,17 +1,11 @@
 <?php
-// ============================================================
-// Products (chemicals) and inventory
-//   GET  api/products.php?action=list       active products (anyone logged in, for dropdowns)
-//   GET  api/products.php?action=all        every product, with stock (manager)
-//   POST api/products.php?action=save       {product_id (blank = new), name, epa_reg_number, unit,
-//                                            mix_rate, quantity_on_hand (new only), reorder_level, active}  (manager)
-//   POST api/products.php?action=restock    {product_id, amount}  (manager)
-// ============================================================
+// Products and inventory
+// Actions: list (anyone logged in), all, save, restock (manager)
 
 require "config.php";
 require_login();
 
-$action = $_GET["action"] ?? "list";
+$action = get_value($_GET, "action", "list");
 
 if ($action === "list") {
     $result = $conn->query("
@@ -31,13 +25,13 @@ if ($action === "list") {
     require_manager();
     $data = get_json();
 
-    $id        = intval($data["product_id"] ?? 0);
-    $name      = trim($data["name"] ?? "");
-    $epa       = trim($data["epa_reg_number"] ?? "");
-    $unit      = trim($data["unit"] ?? "");
-    $mix_rate  = ($data["mix_rate"] ?? "") === "" ? null : floatval($data["mix_rate"]);
-    $on_hand   = floatval($data["quantity_on_hand"] ?? 0);
-    $reorder   = floatval($data["reorder_level"] ?? 0);
+    $id        = intval(get_value($data, "product_id", 0));
+    $name      = trim(get_value($data, "name"));
+    $epa       = trim(get_value($data, "epa_reg_number"));
+    $unit      = trim(get_value($data, "unit"));
+    $mix_rate  = get_number($data, "mix_rate");
+    $on_hand   = floatval(get_value($data, "quantity_on_hand", 0));
+    $reorder   = floatval(get_value($data, "reorder_level", 0));
     $active    = empty($data["active"]) ? 0 : 1;
 
     if ($name === "" || $unit === "") {
@@ -48,7 +42,7 @@ if ($action === "list") {
     }
 
     if ($id > 0) {
-        // Stock is not edited here - use Receive Stock, so changes are deliberate
+        // Stock only changes through Receive Stock
         $stmt = $conn->prepare("
             UPDATE products
             SET name = ?, epa_reg_number = ?, unit = ?, mix_rate = ?, reorder_level = ?, active = ?
@@ -71,8 +65,8 @@ if ($action === "list") {
 } elseif ($action === "restock") {
     require_manager();
     $data = get_json();
-    $id = intval($data["product_id"] ?? 0);
-    $amount = floatval($data["amount"] ?? 0);
+    $id = intval(get_value($data, "product_id", 0));
+    $amount = floatval(get_value($data, "amount", 0));
 
     if ($amount <= 0) {
         send(["error" => "Enter an amount greater than 0"]);

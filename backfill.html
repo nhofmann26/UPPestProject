@@ -18,7 +18,7 @@
             Past visits don't change current inventory or schedule future visits.
         </p>
 
-        <!-- Where, who, when -->
+        <!-- Where, who, and when -->
         <div class="card">
             <h3>Visit</h3>
             <label for="property-search">Find property (name or address)</label>
@@ -32,7 +32,7 @@
             <select id="helper"></select>
 
             <label for="date">Date</label>
-            <input type="date" id="date">
+            <input type="date" id="date" class="day-arrows">
 
             <div class="assign-controls">
                 <div>
@@ -90,7 +90,7 @@
 
     <script src="js/app.js"></script>
     <script>
-        let options = null;   // properties, treatment_types, applicators, products
+        let options = null;   // properties, services, applicators, and products
         let savedCount = 0;
 
         startPage("manager").then(() => {
@@ -99,48 +99,63 @@
 
                 setProductList(options.products);
 
-                let people = options.applicators.map(a => `
-                    <option value="${a.employee_id}">
-                        ${esc(a.first_name)} ${esc(a.last_name)} (Cert # ${esc(a.certification_number)})
-                    </option>
-                `).join("");
+                let people = "";
+                options.applicators.forEach(a => {
+                    people += `
+                        <option value="${a.employee_id}">
+                            ${esc(a.first_name)} ${esc(a.last_name)} (Cert # ${esc(a.certification_number)})
+                        </option>
+                    `;
+                });
                 document.getElementById("applicator").innerHTML = `<option value="">Choose...</option>` + people;
                 document.getElementById("helper").innerHTML = `<option value="">None</option>` + people;
 
-                document.getElementById("service-checkboxes").innerHTML =
-                    options.treatment_types.map(t => `
+                let checkboxes = "";
+                options.treatment_types.forEach(t => {
+                    checkboxes += `
                         <label class="inline">
                             <input type="checkbox" class="service" value="${t.type_id}"
                                    onchange="toggleService(${t.type_id}, this.checked)">
                             ${esc(t.name)}
                         </label>
-                    `).join("");
+                    `;
+                });
+                document.getElementById("service-checkboxes").innerHTML = checkboxes;
 
                 showPropertyOptions();
             });
         });
 
-        // ---------- Property picker: type to filter the list ----------
+        // Type to filter the property list
         function showPropertyOptions() {
             let search = document.getElementById("property-search").value.toLowerCase();
 
-            document.getElementById("property").innerHTML = options.properties
-                .filter(p => `${p.first_name} ${p.last_name} ${p.address} ${p.city}`.toLowerCase().includes(search))
-                .map(p => `
+            let output = "";
+            options.properties.forEach(p => {
+                let text = `${p.first_name} ${p.last_name} ${p.address} ${p.city}`.toLowerCase();
+                if (text.indexOf(search) === -1) {
+                    return;
+                }
+                output += `
                     <option value="${p.property_id}">
                         ${esc(p.last_name)}, ${esc(p.first_name)} - ${esc(p.address)}, ${esc(p.city)}
                     </option>
-                `).join("");
+                `;
+            });
+            document.getElementById("property").innerHTML = output;
         }
 
-        // Picking a property pre-checks the services it's signed up for
+        // Picking a property checks its services
         function propertyChosen() {
             let id = document.getElementById("property").value;
-            let property = options.properties.find(p => p.property_id == id);
-            let signedUp = property.type_ids ? property.type_ids.split(",") : [];
+            let property = findById(options.properties, "property_id", id);
+            let signedUp = [];
+            if (property.type_ids) {
+                signedUp = property.type_ids.split(",");
+            }
 
             document.querySelectorAll("#service-checkboxes .service").forEach(box => {
-                let shouldCheck = signedUp.includes(box.value);
+                let shouldCheck = signedUp.indexOf(box.value) !== -1;
                 if (box.checked !== shouldCheck) {
                     box.checked = shouldCheck;
                     toggleService(box.value, shouldCheck);
@@ -148,25 +163,31 @@
             });
         }
 
-        // ---------- One block per checked service (gallons + products) ----------
+        // One block per checked service
         function toggleService(typeId, checked) {
             let existing = document.querySelector(`#service-sections .service-block[data-key="${typeId}"]`);
 
             if (!checked) {
-                if (existing) existing.remove();
+                if (existing) {
+                    existing.remove();
+                }
                 return;
             }
-            if (existing) return;
+            if (existing) {
+                return;
+            }
 
-            let type = options.treatment_types.find(t => t.type_id == typeId);
+            let type = findById(options.treatment_types, "type_id", typeId);
             addServiceBlock(document.getElementById("service-sections"), typeId, type.name, type.default_product_id);
         }
 
-        // ---------- Save, then get ready for the next visit ----------
+        // Save, then get ready for the next visit
         function saveVisit() {
             let services = [];
             document.querySelectorAll("#service-sections .service-block").forEach(block => {
-                services.push({ type_id: block.dataset.key, ...readServiceBlock(block) });
+                let service = readServiceBlock(block);
+                service.type_id = block.dataset.key;
+                services.push(service);
             });
 
             let propertySelect = document.getElementById("property");
@@ -189,25 +210,33 @@
                     return;
                 }
 
-                // Add to the "Saved This Session" list
+                // Add to the saved list
                 let label = propertySelect.selectedOptions[0].text;
                 let saved = document.getElementById("saved");
-                if (savedCount === 0) saved.innerHTML = "";
+                if (savedCount === 0) {
+                    saved.innerHTML = "";
+                }
                 savedCount++;
+                let warning = "";
+                if (result.warnings) {
+                    warning = `<br><span class="error">&#9888; ${esc(result.warnings)}</span>`;
+                }
                 saved.insertAdjacentHTML("afterbegin", `
                     <a href="job.html?id=${result.job_id}">${formatDate(document.getElementById("date").value)}</a>
                     - ${esc(label)}
-                    ${result.warnings ? `<br><span class="error">&#9888; ${esc(result.warnings)}</span>` : ""}<br>
+                    ${warning}<br>
                 `);
 
-                // Ready for the next stop: next start = this end time
+                // Next start time is this end time
                 document.getElementById("message").innerText = "";
                 document.getElementById("start").value = document.getElementById("end").value;
                 document.getElementById("end").value = "";
                 document.getElementById("visit-notes").value = "";
                 document.getElementById("property-search").value = "";
                 document.getElementById("service-sections").innerHTML = "";
-                document.querySelectorAll("#service-checkboxes .service").forEach(box => box.checked = false);
+                document.querySelectorAll("#service-checkboxes .service").forEach(box => {
+                    box.checked = false;
+                });
                 showPropertyOptions();
                 window.scrollTo(0, 0);
                 document.getElementById("property-search").focus();

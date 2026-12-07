@@ -1,24 +1,16 @@
 <?php
-// ============================================================
-// Route planning (manager only)
-//   GET  api/routes.php?action=day&date=2026-12-03
-//        miles and estimated day length for every crew that day
-//   POST api/routes.php?action=optimize     {employee_id, date}
-//        reorder that crew's stops for the shortest drive
-//   POST api/routes.php?action=auto_assign
-//        give every upcoming unassigned visit to the crew whose route
-//        passes closest that day, then re-optimize those routes
-// ============================================================
+// Route planning, manager only
+// Actions: day, optimize, auto_assign
 
 require "config.php";
 require "routing.php";
+require_once "predict.php";   // truck load and amount rules
 require_manager();
 
-$action = $_GET["action"] ?? "";
+$action = get_value($_GET, "action");
 
 
-// One crew's stops for a day, in their current order.
-// Each stop: job_id, lat, lng, minutes (on site), locked (already started/done), helper
+// One crew's stops for a day in their current order
 function load_route($employee_id, $date) {
     global $conn;
     $stmt = $conn->prepare("
@@ -42,11 +34,13 @@ function load_route($employee_id, $date) {
     return $stops;
 }
 
-// Turn a database row (job + property + type_ids) into a stop
+// Turn a database row into a stop
 function make_stop($row) {
     $minutes = 0;
-    foreach (explode(",", $row["type_ids"] ?? "") as $type_id) {
-        if ($type_id !== "") $minutes += service_minutes_estimate($type_id, $row);
+    foreach (explode(",", get_value($row, "type_ids")) as $type_id) {
+        if ($type_id !== "") {
+            $minutes += service_minutes_estimate($type_id, $row);
+        }
     }
     return [
         "job_id"  => intval($row["job_id"]),
@@ -58,23 +52,40 @@ function make_stop($row) {
     ];
 }
 
-// Does this route have two applicators in the truck?
+// True when two applicators share the truck
 function is_two_person($stops) {
     foreach ($stops as $stop) {
-        if ($stop["helper"]) return true;
+        if ($stop["helper"]) {
+            return true;
+        }
     }
     return false;
 }
 
-// Reorder the stops not yet started, starting from the last started/done stop
-// (or the shop), then save the new stop numbers. Returns [old stops, new stops].
+// Reorder the stops not started yet and save the new numbers
 function optimize_route($employee_id, $date) {
     global $conn;
     $stops = load_route($employee_id, $date);
 
-    $locked = array_values(array_filter($stops, fn($s) => $s["locked"]));
-    $open   = array_values(array_filter($stops, fn($s) => !$s["locked"]));
-    $start  = count($locked) > 0 && $locked[count($locked) - 1]["lat"] !== null ? $locked[count($locked) - 1] : SHOP;
+    // Started or finished stops keep their place
+    $locked = [];
+    $open = [];
+    foreach ($stops as $stop) {
+        if ($stop["locked"]) {
+            $locked[] = $stop;
+        } else {
+            $open[] = $stop;
+        }
+    }
+
+    // Start from the last locked stop, or the shop
+    $start = SHOP;
+    if (count($locked) > 0) {
+        $last_locked = $locked[count($locked) - 1];
+        if ($last_locked["lat"] !== null) {
+            $start = $last_locked;
+        }
+    }
 
     $new = array_merge($locked, best_order($start, $open));
 
@@ -84,11 +95,10 @@ function optimize_route($employee_id, $date) {
         $stmt->bind_param("ii", $number, $stop["job_id"]);
         $stmt->execute();
     }
-    return [$stops, $new];
+    return ["before" => $stops, "after" => $new];
 }
 
-// The crews: each lead applicator and the partner who usually rides with them.
-// Partners are found from past visits (whoever is most often the second applicator).
+// Each lead applicator and the partner who usually rides with them
 function load_crews() {
     global $conn;
     $applicators = $conn->query("
@@ -120,12 +130,18 @@ function load_crews() {
     $crews = [];
     foreach ($applicators as $a) {
         $id = intval($a["employee_id"]);
-        if (isset($is_helper[$id])) continue;   // rides with someone else
-        $partner = $partner_of[$id] ?? null;
+        if (isset($is_helper[$id])) {
+            continue;   // rides with someone else
+        }
+        $partner = get_value($partner_of, $id, null);
+        $name = $names[$id];
+        if ($partner) {
+            $name = $name . " + " . $names[$partner];
+        }
         $crews[] = [
             "lead" => $id,
             "helper" => $partner,
-            "name" => $names[$id] . ($partner ? " + " . $names[$partner] : ""),
+            "name" => $name,
         ];
     }
     return $crews;
@@ -133,8 +149,8 @@ function load_crews() {
 
 
 if ($action === "day") {
-    // Miles and estimated day length for every applicator with stops on this date
-    $date = $_GET["date"] ?? date("Y-m-d");
+    // Miles, day length, and truck load for each crew
+    $date = get_value($_GET, "date", date("Y-m-d"));
     $stmt = $conn->prepare("SELECT DISTINCT employee_id FROM jobs WHERE scheduled_date = ? AND employee_id IS NOT NULL");
     $stmt->bind_param("s", $date);
     $stmt->execute();
@@ -143,39 +159,59 @@ if ($action === "day") {
     foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
         $stops = load_route($row["employee_id"], $date);
         $minutes = route_minutes($stops, is_two_person($stops));
+
+        // Count stops with no map location and stops not started yet
+        $missing = 0;
+        $not_started = 0;
+        foreach ($stops as $stop) {
+            if ($stop["lat"] === null) {
+                $missing++;
+            }
+            if (!$stop["locked"]) {
+                $not_started++;
+            }
+        }
+
         $summary[$row["employee_id"]] = [
             "miles" => round(route_miles($stops), 1),
             "minutes" => round($minutes),
             "hours" => hours_text($minutes),
             "over" => $minutes > WORKDAY_MINUTES,
-            "missing_location" => count(array_filter($stops, fn($s) => $s["lat"] === null)),
-            "can_optimize" => count(array_filter($stops, fn($s) => !$s["locked"])) >= 2,
+            "missing_location" => $missing,
+            "can_optimize" => $not_started >= 2,
+            "load" => truck_load($conn, $row["employee_id"], $date),
         ];
     }
     send($summary);
 
 } elseif ($action === "optimize") {
     $data = get_json();
-    $employee_id = intval($data["employee_id"] ?? 0);
-    $date = $data["date"] ?? "";
+    $employee_id = intval(get_value($data, "employee_id", 0));
+    $date = get_value($data, "date");
 
     $conn->begin_transaction();
-    [$before, $after] = optimize_route($employee_id, $date);
+    $result = optimize_route($employee_id, $date);
     $conn->commit();
+    $before = $result["before"];
+    $after = $result["after"];
 
     $before_miles = route_miles($before);
     $after_miles = route_miles($after);
     $minutes = route_minutes($after, is_two_person($after));
 
-    $message = $after_miles < $before_miles - 0.05
-        ? "Route reordered: " . round($after_miles, 1) . " miles, down from " . round($before_miles, 1) . "."
-        : "This route was already the shortest order (" . round($after_miles, 1) . " miles).";
+    if ($after_miles < $before_miles - 0.05) {
+        $message = "Route reordered: " . round($after_miles, 1) . " miles, down from " . round($before_miles, 1) . ".";
+    } else {
+        $message = "This route was already the shortest order (" . round($after_miles, 1) . " miles).";
+    }
     $message .= " Estimated day: " . hours_text($minutes) . ".";
-    if ($minutes > WORKDAY_MINUTES) $message .= " That's over 8 hours.";
+    if ($minutes > WORKDAY_MINUTES) {
+        $message .= " That's over 8 hours.";
+    }
     send(["message" => $message]);
 
 } elseif ($action === "auto_assign") {
-    // Every unassigned visit from today on, earliest first
+    // Upcoming unassigned visits, earliest first
     $unassigned = $conn->query("
         SELECT j.job_id, j.scheduled_date, c.first_name, c.last_name, p.address,
                p.latitude, p.longitude, p.lot_acres, p.house_sqft,
@@ -195,8 +231,8 @@ if ($action === "day") {
     }
 
     $crews = load_crews();
-    $routes = [];      // "lead|date" => stops (kept up to date as visits are added)
-    $placed = [];      // job_id => [crew, date, row]
+    $routes = [];      // stops for each lead and date
+    $placed = [];      // where each visit went
 
     $conn->begin_transaction();
     try {
@@ -206,21 +242,24 @@ if ($action === "day") {
             $date = $row["scheduled_date"];
             $stop = make_stop($row);
 
-            // Try every crew: how far out of their way it is, and how long their day would be
+            // Check every crew
             $best = null;
             foreach ($crews as $crew) {
                 $key = $crew["lead"] . "|" . $date;
-                if (!isset($routes[$key])) $routes[$key] = load_route($crew["lead"], $date);
+                if (!isset($routes[$key])) {
+                    $routes[$key] = load_route($crew["lead"], $date);
+                }
                 $stops = $routes[$key];
 
                 $extra_miles = detour_miles($stops, $stop);
-                [$ignore, $index] = cheapest_insert($stops, $stop);
+                $insert = cheapest_insert($stops, $stop);
+                $index = $insert["index"];
                 $with_it = $stops;
                 array_splice($with_it, $index, 0, [$stop]);
                 $minutes = route_minutes($with_it, $crew["helper"] !== null);
                 $fits = $minutes <= WORKDAY_MINUTES;
 
-                // Prefer crews it fits for within 8 hours; among those, the one working closest
+                // Prefer crews under 8 hours, then the closest one
                 if ($best === null
                     || ($fits && !$best["fits"])
                     || ($fits === $best["fits"] && $extra_miles < $best["extra"])) {
@@ -235,14 +274,20 @@ if ($action === "day") {
             $placed[$row["job_id"]] = ["crew" => $best["crew"], "date" => $date, "row" => $row];
         }
 
-        // Re-optimize every route that got a new visit, then read back the stop numbers
+        // Reorder the routes that got new visits
         $touched = [];
-        foreach ($placed as $p) $touched[$p["crew"]["lead"] . "|" . $p["date"]] = [$p["crew"]["lead"], $p["date"]];
+        foreach ($placed as $p) {
+            $key = $p["crew"]["lead"] . "|" . $p["date"];
+            $touched[$key] = ["lead" => $p["crew"]["lead"], "date" => $p["date"]];
+        }
         $stop_number = [];
         $day_length = [];
-        foreach ($touched as $key => [$lead, $date]) {
-            [$before, $after] = optimize_route($lead, $date);
-            foreach ($after as $i => $s) $stop_number[$s["job_id"]] = $i + 1;
+        foreach ($touched as $key => $route) {
+            $result = optimize_route($route["lead"], $route["date"]);
+            $after = $result["after"];
+            foreach ($after as $i => $s) {
+                $stop_number[$s["job_id"]] = $i + 1;
+            }
             $day_length[$key] = route_minutes($after, is_two_person($after));
         }
 

@@ -1,16 +1,14 @@
 <?php
-// ============================================================
-// Employees
-//   GET api/employees.php?action=applicators   (manager)
-// ============================================================
+// Employees, manager only
+// Actions: applicators
 
 require "config.php";
 require_manager();
 
-$action = $_GET["action"] ?? "";
+$action = get_value($_GET, "action");
 
 if ($action === "applicators") {
-    // Active applicators, for the "assign to" dropdowns
+    // Active applicators for the assign dropdowns
     $result = $conn->query("
         SELECT employee_id, first_name, last_name
         FROM employees

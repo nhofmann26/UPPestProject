@@ -31,7 +31,7 @@
 
     <script src="js/app.js"></script>
     <script>
-        // Already logged in? Skip straight to the right page.
+        // Already logged in, go to the right page
         api("api/login.php?action=me").then(user => {
             if (!user.error) {
                 window.location.href = homePage(user.role);

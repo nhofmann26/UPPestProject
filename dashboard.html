@@ -12,24 +12,35 @@
     <main>
         <h2>Dashboard</h2>
 
-        <div class="card">
-            <h3 id="unassigned-title">Needs an Applicator</h3>
-            <button class="secondary" onclick="autoAssign()">Auto-assign to crews</button>
-            <span class="muted">Each upcoming visit goes to the crew whose route passes closest that day.</span>
-            <div id="auto-result"></div>
-            <div id="unassigned"></div>
+        <!-- Tabs, one panel shows at a time -->
+        <div class="tabs">
+            <button id="tab-crews" class="tab active" onclick="showTab('crews')">Crews &amp; Routes</button>
+            <button id="tab-unassigned" class="tab" onclick="showTab('unassigned')">Needs an Applicator</button>
         </div>
 
-        <label for="date">Day</label>
-        <input type="date" id="date" onchange="loadDay()">
+        <div id="panel-crews">
+            <label for="date">Day</label>
+            <input type="date" id="date" class="day-arrows" onchange="loadDay()">
 
-        <h3 id="summary"></h3>
-        <div id="day"></div>
+            <h3 id="summary"></h3>
+            <div id="day"></div>
+        </div>
+
+        <div id="panel-unassigned" style="display: none;">
+            <div class="card">
+                <button class="secondary" onclick="autoAssign()">Auto-assign to crews</button>
+                <span class="muted">Each upcoming visit goes to the crew whose route passes closest that day.</span>
+                <div id="auto-result"></div>
+            </div>
+            <div class="card">
+                <div id="unassigned"></div>
+            </div>
+        </div>
     </main>
 
     <script src="js/app.js"></script>
     <script>
-        let applicators = [];   // for the "assign to" dropdowns
+        let applicators = [];   // for the assign dropdowns
 
         startPage("manager").then(() => {
             document.getElementById("date").value = todayString();
@@ -45,78 +56,167 @@
             loadDay();
         }
 
-        // ---------- Visits with no applicator (from auto-reschedule) ----------
-        function loadUnassigned() {
-            api("api/jobs.php?action=unassigned").then(jobs => {
-                document.getElementById("unassigned-title").innerText = `Needs an Applicator (${jobs.length})`;
-
-                document.getElementById("unassigned").innerHTML = jobs.length === 0
-                    ? `<p class="muted">Every scheduled visit has an applicator.</p>`
-                    : jobs.map(jobRow).join("");
+        // Tabs
+        function showTab(name) {
+            ["crews", "unassigned"].forEach(tab => {
+                let panel = document.getElementById("panel-" + tab);
+                let button = document.getElementById("tab-" + tab);
+                if (tab === name) {
+                    panel.style.display = "block";
+                    button.classList.add("active");
+                } else {
+                    panel.style.display = "none";
+                    button.classList.remove("active");
+                }
             });
         }
 
-        // ---------- One day, grouped by applicator ----------
+        // Visits with no applicator
+        function loadUnassigned() {
+            api("api/jobs.php?action=unassigned").then(jobs => {
+                document.getElementById("tab-unassigned").innerText = `Needs an Applicator (${jobs.length})`;
+
+                let html = "";
+                jobs.forEach(job => {
+                    html += jobRow(job);
+                });
+                if (jobs.length === 0) {
+                    html = `<p class="muted">Every scheduled visit has an applicator.</p>`;
+                }
+                document.getElementById("unassigned").innerHTML = html;
+            });
+        }
+
+        // One day grouped by applicator
+        // Returns the request so the optimize button can wait for it
         function loadDay() {
             let date = document.getElementById("date").value;
 
-            return Promise.all([
-                api("api/jobs.php?action=day&date=" + date),
-                api("api/routes.php?action=day&date=" + date)
-            ]).then(([jobs, routes]) => {
-                let done = jobs.filter(j => j.status === "completed").length;
-                document.getElementById("summary").innerText =
-                    `${formatDate(date)}: ${jobs.length} visits, ${done} completed`;
-
-                // Unassigned visits are already listed above, so only show assigned ones here
-                let html = "";
-                // Each visit is listed under its lead applicator; a second applicator
-                // just gets a line saying who they're riding with.
-                applicators.forEach(a => {
-                    let theirJobs = jobs.filter(j => j.employee_id == a.employee_id);
-                    let helping = jobs.filter(j => j.helper_employee_id == a.employee_id);
-                    let helpingNote = "";
-                    if (helping.length > 0) {
-                        let lead = applicators.find(x => x.employee_id == helping[0].employee_id);
-                        helpingNote = `<p class="muted">Second applicator on ${helping.length} stops
-                            ${lead ? `with ${esc(lead.first_name)} ${esc(lead.last_name)}` : ""}.</p>`;
-                    }
-
-                    html += `
-                        <div class="card">
-                            <h3>${esc(a.first_name)} ${esc(a.last_name)} (${theirJobs.length} stops)</h3>
-                            ${routeLine(a.employee_id, routes[a.employee_id], date)}
-                            ${helpingNote}
-                            ${theirJobs.length === 0 && !helpingNote ? `<p class="muted">No stops.</p>` : theirJobs.map(jobRow).join("")}
-                        </div>
-                    `;
+            return api("api/jobs.php?action=day&date=" + date).then(jobs => {
+                return api("api/routes.php?action=day&date=" + date).then(routes => {
+                    showDay(date, jobs, routes);
                 });
-                document.getElementById("day").innerHTML = html;
             });
         }
 
-        // ---------- Route planning ----------
+        function showDay(date, jobs, routes) {
+            let done = 0;
+            jobs.forEach(job => {
+                if (job.status === "completed") {
+                    done++;
+                }
+            });
+            document.getElementById("summary").innerText =
+                `${formatDate(date)}: ${jobs.length} visits, ${done} completed`;
 
-        // "About 34.2 miles · est. 7h 45m day" + Optimize button
+            // Unassigned visits are on the other tab
+            // Visits are listed under the lead applicator
+            let html = "";
+            applicators.forEach(a => {
+                let stops = "";
+                let stopCount = 0;
+                let helping = [];
+                jobs.forEach(job => {
+                    if (job.employee_id == a.employee_id) {
+                        stops += jobRow(job);
+                        stopCount++;
+                    }
+                    if (job.helper_employee_id == a.employee_id) {
+                        helping.push(job);
+                    }
+                });
+
+                // Riding along with someone else
+                let helpingNote = "";
+                if (helping.length > 0) {
+                    let lead = findById(applicators, "employee_id", helping[0].employee_id);
+                    let withWho = "";
+                    if (lead) {
+                        withWho = `with ${esc(lead.first_name)} ${esc(lead.last_name)}`;
+                    }
+                    helpingNote = `<p class="muted">Second applicator on ${helping.length} stops ${withWho}.</p>`;
+                }
+
+                if (stopCount === 0 && helpingNote === "") {
+                    stops = `<p class="muted">No stops.</p>`;
+                }
+
+                html += `
+                    <div class="card">
+                        <h3>${esc(a.first_name)} ${esc(a.last_name)} (${stopCount} stops)</h3>
+                        ${routeLine(a.employee_id, routes[a.employee_id], date)}
+                        ${helpingNote}
+                        ${stops}
+                    </div>
+                `;
+            });
+            document.getElementById("day").innerHTML = html;
+        }
+
+        // Route planning
+
+        // Miles, day length, load, and the Optimize button
         function routeLine(employeeId, route, date) {
-            if (!route) return "";
+            if (!route) {
+                return "";
+            }
             let line = `About ${route.miles} miles &middot; est. ${route.hours} day`;
-            if (route.over) line += ` <span class="badge flag inline-badge">&#9888; Over 8 hours</span>`;
-            if (route.missing_location > 0) line += ` <span class="muted">(${route.missing_location} stop(s) have no map location)</span>`;
+            if (route.over) {
+                line += ` <span class="badge flag inline-badge">&#9888; Over 8 hours</span>`;
+            }
+            if (route.missing_location > 0) {
+                line += ` <span class="muted">(${route.missing_location} stop(s) have no map location)</span>`;
+            }
+
+            let button = "";
+            if (route.can_optimize) {
+                button = `<button class="secondary" onclick="optimizeRoute(${employeeId}, '${date}')">Optimize route</button>`;
+            }
+
             return `
                 <p class="muted">${line}</p>
-                ${route.can_optimize ? `<button class="secondary" onclick="optimizeRoute(${employeeId}, '${date}')">Optimize route</button>` : ""}
+                ${loadLine(route.load)}
+                ${button}
                 <p id="optimize-msg-${employeeId}" class="muted"></p>
             `;
         }
 
+        // Spray and products needed for the stops left
+        function loadLine(load) {
+            if (!load || load.stops === 0) {
+                return "";
+            }
+            let parts = [];
+            if (load.gallons > 0) {
+                parts.push(`${load.gallons} gal of spray`);
+            }
+            load.products.forEach(p => {
+                parts.push(`${p.amount} ${esc(p.unit)} ${esc(p.name)}`);
+            });
+            if (parts.length === 0) {
+                return "";
+            }
+
+            let stopWord = "stops";
+            if (load.stops === 1) {
+                stopWord = "stop";
+            }
+            return `<p><strong>Load for ${load.stops} remaining ${stopWord}:</strong>
+                    ${parts.join(" &middot; ")}</p>`;
+        }
+
         function optimizeRoute(employeeId, date) {
             api("api/routes.php?action=optimize", { employee_id: employeeId, date: date }).then(result => {
-                let message = result.error || result.message;
-                // Redraw the day, then show the message under that crew
+                let message = result.message;
+                if (result.error) {
+                    message = result.error;
+                }
+                // Redraw, then show the message under that crew
                 loadDay().then(() => {
                     let box = document.getElementById("optimize-msg-" + employeeId);
-                    if (box) box.innerText = message;
+                    if (box) {
+                        box.innerText = message;
+                    }
                 });
             });
         }
@@ -128,26 +228,58 @@
                     document.getElementById("auto-result").innerHTML = `<p class="error">${esc(result.error)}</p>`;
                     return;
                 }
-                let rows = result.assigned.map(a => `
-                    <tr>
-                        <td><a href="job.html?id=${a.job_id}">${formatDate(a.date)}</a></td>
-                        <td class="wrap">${esc(a.customer)}, ${esc(a.address)}</td>
-                        <td>${esc(a.crew)}</td>
-                        <td>#${a.stop}</td>
-                        <td>${a.day_length} ${a.over ? `<span class="badge flag inline-badge">&#9888; Over 8 hours</span>` : ""}</td>
-                    </tr>
-                `).join("");
+
+                // A table row for each visit placed
+                let rows = "";
+                result.assigned.forEach(a => {
+                    let over = "";
+                    if (a.over) {
+                        over = `<span class="badge flag inline-badge">&#9888; Over 8 hours</span>`;
+                    }
+                    rows += `
+                        <tr>
+                            <td><a href="job.html?id=${a.job_id}">${formatDate(a.date)}</a></td>
+                            <td class="wrap">${esc(a.customer)}, ${esc(a.address)}</td>
+                            <td>${esc(a.crew)}</td>
+                            <td>#${a.stop}</td>
+                            <td>${a.day_length} ${over}</td>
+                        </tr>
+                    `;
+                });
+
+                let table = "";
+                if (rows !== "") {
+                    table = `<div class="table-wrap"><table>
+                        <tr><th>Date</th><th>Customer</th><th>Crew</th><th>Stop</th><th>Their day</th></tr>${rows}
+                    </table></div>`;
+                }
+
                 document.getElementById("auto-result").innerHTML = `
                     <p><strong>${esc(result.message)}</strong></p>
-                    ${rows ? `<div class="table-wrap"><table>
-                        <tr><th>Date</th><th>Customer</th><th>Crew</th><th>Stop</th><th>Their day</th></tr>${rows}
-                    </table></div>` : ""}
+                    ${table}
                 `;
                 loadAll();
             });
         }
 
-        // One visit. Scheduled visits get controls; finished ones are read-only.
+        // Dropdown of applicators with one selected
+        function applicatorOptions(selectedId, emptyText) {
+            let options = `<option value="">${emptyText}</option>`;
+            applicators.forEach(a => {
+                let selected = "";
+                if (a.employee_id == selectedId) {
+                    selected = "selected";
+                }
+                options += `
+                    <option value="${a.employee_id}" ${selected}>
+                        ${esc(a.first_name)} ${esc(a.last_name)}
+                    </option>
+                `;
+            });
+            return options;
+        }
+
+        // One visit, only scheduled ones can be changed
         function jobRow(job) {
             let id = job.job_id;
             let who = `
@@ -156,25 +288,28 @@
                 <span class="muted">${esc(job.services)}</span>
             `;
 
+            // Started or finished visits just show what happened
             if (job.status !== "scheduled") {
-                let time = job.status === "completed"
-                    ? `<br><span class="muted">${formatTime(job.start_time)} - ${formatTime(job.end_time)}</span>`
-                    : "";
+                let time = "";
+                if (job.status === "completed") {
+                    time = `<br><span class="muted">${formatTime(job.start_time)} - ${formatTime(job.end_time)}</span>`;
+                }
+                let warning = "";
+                if (job.warnings > 0) {
+                    warning = `<span class="badge flag">&#9888; Amount warning</span>`;
+                }
+                let stopNumber = "";
+                if (job.route_order) {
+                    stopNumber = "Stop " + job.route_order + ": ";
+                }
                 return `
                     <div class="job-row">
                         <span class="badge ${job.status}">${job.status}</span>
-                        ${job.warnings > 0 ? `<span class="badge flag">&#9888; Amount warning</span>` : ""}
-                        ${job.route_order ? "Stop " + job.route_order + ": " : ""}${who}${time}
+                        ${warning}
+                        ${stopNumber}${who}${time}
                     </div>
                 `;
             }
-
-            // Dropdown of applicators with one selected
-            let people = (selectedId, emptyText) => `<option value="">${emptyText}</option>` + applicators.map(a => `
-                <option value="${a.employee_id}" ${a.employee_id == selectedId ? "selected" : ""}>
-                    ${esc(a.first_name)} ${esc(a.last_name)}
-                </option>
-            `).join("");
 
             return `
                 <div class="job-row">
@@ -187,15 +322,15 @@
                         </div>
                         <div>
                             <label for="emp-${id}">Applicator</label>
-                            <select id="emp-${id}" onchange="updateStopInfo(${id}, true)">${people(job.employee_id, "Unassigned")}</select>
+                            <select id="emp-${id}" onchange="updateStopInfo(${id}, true)">${applicatorOptions(job.employee_id, "Unassigned")}</select>
                         </div>
                         <div>
                             <label for="helper-${id}">Second applicator</label>
-                            <select id="helper-${id}">${people(job.helper_employee_id, "None")}</select>
+                            <select id="helper-${id}">${applicatorOptions(job.helper_employee_id, "None")}</select>
                         </div>
                         <div>
                             <label for="order-${id}">Stop #</label>
-                            <input type="number" id="order-${id}" min="1" value="${job.route_order ?? ""}"
+                            <input type="number" id="order-${id}" min="1" value="${orBlank(job.route_order)}"
                                    onfocus="updateStopInfo(${id}, false)" oninput="showStopInfo(${id})">
                         </div>
                     </div>
@@ -206,12 +341,12 @@
             `;
         }
 
-        // ---------- Stop numbers ----------
-        // How many stops the chosen applicator already has that day, per visit row
+        // Stop numbers
+        // Stop counts for each visit row
         let routeCounts = {};
 
-        // Look up the applicator's stops for the chosen day.
-        // fill = true puts the next open stop number in the box (after changing applicator or date).
+        // Look up the applicator's stops that day
+        // fill puts the next open stop number in the box
         function updateStopInfo(id, fill) {
             let employeeId = document.getElementById("emp-" + id).value;
             let date = document.getElementById("date-" + id).value;
@@ -223,20 +358,28 @@
 
             api(`api/jobs.php?action=route_count&employee_id=${employeeId}&date=${date}&exclude=${id}`).then(r => {
                 routeCounts[id] = r;
-                if (fill) document.getElementById("order-" + id).value = r.count + 1;
+                if (fill) {
+                    document.getElementById("order-" + id).value = r.count + 1;
+                }
                 showStopInfo(id);
             });
         }
 
-        // "Jake Vang has 10 stops on Thu, Dec 3, 2026. Stops 4-10 will move down one."
+        // Explain where the stop will go
         function showStopInfo(id) {
             let r = routeCounts[id];
-            if (!r) return;
+            if (!r) {
+                return;
+            }
 
-            let person = applicators.find(a => a.employee_id == document.getElementById("emp-" + id).value);
+            let person = findById(applicators, "employee_id", document.getElementById("emp-" + id).value);
             let date = document.getElementById("date-" + id).value;
             let order = parseInt(document.getElementById("order-" + id).value);
-            let text = `${person.first_name} ${person.last_name} has ${r.count} other stop${r.count === 1 ? "" : "s"} on ${formatDate(date)}.`;
+            let stopWord = "stops";
+            if (r.count === 1) {
+                stopWord = "stop";
+            }
+            let text = `${person.first_name} ${person.last_name} has ${r.count} other ${stopWord} on ${formatDate(date)}.`;
 
             if (!order || order > r.count) {
                 text += ` This will be stop #${r.count + 1}.`;

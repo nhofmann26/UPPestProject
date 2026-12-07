@@ -12,7 +12,7 @@
     <main>
         <p><a href="customers.html">&larr; All customers</a></p>
 
-        <!-- Customer details (always editable) -->
+        <!-- Customer details -->
         <div class="card">
             <h2 id="customer-name"></h2>
             <label for="first_name">First name</label>
@@ -32,7 +32,7 @@
         <h3>Properties</h3>
         <div id="properties"></div>
 
-        <!-- Add / edit property form -->
+        <!-- Add or edit a property -->
         <div class="card" id="property-form">
             <h3 id="property-form-title">Add a Property</h3>
             <label for="address">Address</label>
@@ -46,32 +46,39 @@
             <div class="assign-controls">
                 <div>
                     <label for="lot_acres">Lot size (acres)</label>
-                    <input type="number" id="lot_acres" min="0" step="0.05">
+                    <input type="number" id="lot_acres" min="0" step="0.05" oninput="updatePrediction()">
                 </div>
                 <div>
                     <label for="house_sqft">House size (sq ft)</label>
-                    <input type="number" id="house_sqft" min="0" step="50">
+                    <input type="number" id="house_sqft" min="0" step="50" oninput="updatePrediction()">
                 </div>
             </div>
-            <label class="inline"><input type="checkbox" id="heavy_woods"> Heavy woods</label>
-            <label class="inline"><input type="checkbox" id="heavy_landscaping"> Heavy landscaping</label>
-            <label class="inline"><input type="checkbox" id="near_water"> Water nearby</label>
+            <label class="inline"><input type="checkbox" id="heavy_woods" onchange="updatePrediction()"> Heavy woods</label>
+            <label class="inline"><input type="checkbox" id="heavy_landscaping" onchange="updatePrediction()"> Heavy landscaping</label>
+            <label class="inline"><input type="checkbox" id="near_water" onchange="updatePrediction()"> Water nearby</label>
             <label for="property_notes">Notes (gate codes, pets...)</label>
             <textarea id="property_notes" rows="2"></textarea>
 
             <label>Services</label>
             <div id="service-checkboxes"></div>
 
+            <!-- Model prediction, updates as the form is filled in -->
+            <div class="prediction-box">
+                <strong>Predicted per visit</strong>
+                <span class="muted">(learned from past visits, for a calm day)</span>
+                <div id="prediction"><span class="muted">Check a service to see a prediction.</span></div>
+            </div>
+
             <p id="property-message" class="error"></p>
             <button onclick="saveProperty()">Save Property</button>
             <button class="secondary" onclick="clearPropertyForm()">Cancel</button>
         </div>
 
-        <!-- Schedule a visit (shown when "Schedule visit" is clicked) -->
+        <!-- Schedule a visit, hidden until needed -->
         <div class="card" id="schedule-form" style="display: none;">
             <h3 id="schedule-title">Schedule a Visit</h3>
             <label for="schedule-date">Date</label>
-            <input type="date" id="schedule-date">
+            <input type="date" id="schedule-date" class="day-arrows">
             <label>Services for this visit</label>
             <div id="schedule-services"></div>
             <p id="schedule-message" class="error"></p>
@@ -83,11 +90,13 @@
     <script src="js/app.js"></script>
     <script>
         let customerId = new URLSearchParams(window.location.search).get("id");
-        let data = null;              // everything from api/customers.php?action=get
-        let editingPropertyId = "";   // blank = adding a new property
+        let data = null;              // the customer, properties, and visits
+        let editingPropertyId = "";   // blank when adding
         let schedulingPropertyId = "";
 
-        startPage("manager").then(loadCustomer);
+        startPage("manager").then(() => {
+            loadCustomer();
+        });
 
         function loadCustomer() {
             api("api/customers.php?action=get&id=" + customerId).then(result => {
@@ -100,22 +109,22 @@
                 showProperties();
                 clearPropertyForm();
 
-                // Coming from "Add Customer": jump to the property form
+                // New customer, jump to the property form
                 if (window.location.hash === "#new-property") {
                     document.getElementById("property-form").scrollIntoView();
                 }
             });
         }
 
-        // ---------- Customer ----------
+        // Customer
         function showCustomer() {
             let c = data.customer;
             document.getElementById("customer-name").innerText = `${c.first_name} ${c.last_name}`;
             document.getElementById("first_name").value = c.first_name;
             document.getElementById("last_name").value = c.last_name;
-            document.getElementById("phone").value = c.phone ?? "";
-            document.getElementById("email").value = c.email ?? "";
-            document.getElementById("notes").value = c.notes ?? "";
+            document.getElementById("phone").value = orBlank(c.phone);
+            document.getElementById("email").value = orBlank(c.email);
+            document.getElementById("notes").value = orBlank(c.notes);
         }
 
         function saveCustomer() {
@@ -127,23 +136,93 @@
                 email: document.getElementById("email").value,
                 notes: document.getElementById("notes").value
             }).then(result => {
-                document.getElementById("customer-message").innerText = result.error || "Saved";
-                if (!result.error) loadCustomer();
+                if (result.error) {
+                    document.getElementById("customer-message").innerText = result.error;
+                } else {
+                    document.getElementById("customer-message").innerText = "Saved";
+                    loadCustomer();
+                }
             });
         }
 
-        // "0.75 acre lot · 3,600 sq ft house · heavy woods"
+        // Lot, house, and property details in one line
         function propertyDetails(p) {
             let details = [];
-            details.push(p.lot_acres !== null ? `${parseFloat(p.lot_acres)} acre lot` : "Lot size not set");
-            details.push(p.house_sqft !== null ? `${Number(p.house_sqft).toLocaleString()} sq ft house` : "House size not set");
-            if (p.heavy_woods == 1)       details.push("heavy woods");
-            if (p.heavy_landscaping == 1) details.push("heavy landscaping");
-            if (p.near_water == 1)        details.push("water nearby");
+            if (p.lot_acres !== null) {
+                details.push(`${parseFloat(p.lot_acres)} acre lot`);
+            } else {
+                details.push("Lot size not set");
+            }
+            if (p.house_sqft !== null) {
+                details.push(`${Number(p.house_sqft).toLocaleString()} sq ft house`);
+            } else {
+                details.push("House size not set");
+            }
+            if (p.heavy_woods == 1) {
+                details.push("heavy woods");
+            }
+            if (p.heavy_landscaping == 1) {
+                details.push("heavy landscaping");
+            }
+            if (p.near_water == 1) {
+                details.push("water nearby");
+            }
             return details.join(" &middot; ");
         }
 
-        // ---------- Property cards ----------
+        // Model predictions
+
+        // Predicted gallons, products, and typical range for each service
+        function predictionList(predictions) {
+            let lines = [];
+            predictions.forEach(p => {
+                let line = `${esc(p.service)}: <strong>${p.gallons} gal</strong>`;
+
+                let products = [];
+                p.products.forEach(x => {
+                    products.push(`${parseFloat(x.amount)} ${esc(x.unit)} ${esc(x.name)}`);
+                });
+                if (products.length > 0) {
+                    line += ` (${products.join(" + ")})`;
+                }
+
+                if (p.typical) {
+                    line += ` <span class="muted">, typical for this size ${esc(p.typical)}</span>`;
+                }
+                lines.push(line);
+            });
+            return lines.join("<br>");
+        }
+
+        // Predict from what is on the form now
+        function updatePrediction() {
+            let typeIds = [];
+            document.querySelectorAll("#service-checkboxes .service:checked").forEach(box => {
+                typeIds.push(box.value);
+            });
+
+            api("api/properties.php?action=predict", {
+                lot_acres: document.getElementById("lot_acres").value,
+                house_sqft: document.getElementById("house_sqft").value,
+                heavy_woods: document.getElementById("heavy_woods").checked,
+                heavy_landscaping: document.getElementById("heavy_landscaping").checked,
+                near_water: document.getElementById("near_water").checked,
+                type_ids: typeIds
+            }).then(result => {
+                let box = document.getElementById("prediction");
+                if (result.error) {
+                    box.innerHTML = `<span class="error">${esc(result.error)}</span>`;
+                } else if (result.predictions.length > 0) {
+                    box.innerHTML = predictionList(result.predictions);
+                } else if (typeIds.length > 0) {
+                    box.innerHTML = `<span class="muted">No gallon prediction for these services (bait services, or the model hasn't been trained - run ml/train_model.py).</span>`;
+                } else {
+                    box.innerHTML = `<span class="muted">Check a service to see a prediction.</span>`;
+                }
+            });
+        }
+
+        // Property cards
         function showProperties() {
             if (data.properties.length === 0) {
                 document.getElementById("properties").innerHTML = `<p class="muted">No properties yet. Add one below.</p>`;
@@ -152,63 +231,119 @@
 
             let html = "";
             data.properties.forEach(p => {
-                let services = data.services
-                    .filter(s => s.property_id == p.property_id)
-                    .map(s => `${esc(s.name)}${s.auto_reschedule == 1 ? " (auto)" : ""}`)
-                    .join(", ");
-
-                // Visit history as a small table: Date | Services | Status
-                let rows = data.jobs
-                    .filter(j => j.property_id == p.property_id)
-                    .map(j => `
-                        <tr>
-                            <td><a href="job.html?id=${j.job_id}">${formatDate(j.scheduled_date)}</a></td>
-                            <td class="wrap">${esc(j.service_names)}</td>
-                            <td><span class="badge inline-badge ${j.status}">${j.status}</span></td>
-                        </tr>
-                    `)
-                    .join("");
-                let visits = rows
-                    ? `<div class="table-wrap"><table><tr><th>Date</th><th>Services</th><th>Status</th></tr>${rows}</table></div>`
-                    : "";
-
-                html += `
-                    <div class="card">
-                        <strong>${esc(p.address)}, ${esc(p.city)}, ${esc(p.state)} ${esc(p.zip)}</strong><br>
-                        <span class="muted">${propertyDetails(p)}</span>
-                        ${p.notes ? `<p class="note">${esc(p.notes)}</p>` : ""}
-                        <p><strong>Services:</strong> ${services || "None"}</p>
-                        <button class="secondary" onclick="editProperty(${p.property_id})">Edit</button>
-                        <button class="secondary" onclick="showSchedule(${p.property_id})">Schedule visit</button>
-                        <h4>Visits</h4>
-                        ${visits || `<span class="muted">No visits yet.</span>`}
-                    </div>
-                `;
+                html += propertyCard(p);
             });
             document.getElementById("properties").innerHTML = html;
         }
 
-        // ---------- Add / edit property ----------
-        // Each service type gets: [x] signed up   [x] auto-reschedule
+        // A property's sign up for one service, or null
+        function findService(propertyId, typeId) {
+            for (let i = 0; i < data.services.length; i++) {
+                let s = data.services[i];
+                if (s.property_id == propertyId && s.type_id == typeId) {
+                    return s;
+                }
+            }
+            return null;
+        }
+
+        // One property with its services, prediction, and visits
+        function propertyCard(p) {
+            // Services this property is signed up for
+            let services = [];
+            data.services.forEach(s => {
+                if (s.property_id != p.property_id) {
+                    return;
+                }
+                if (s.auto_reschedule == 1) {
+                    services.push(esc(s.name) + " (auto)");
+                } else {
+                    services.push(esc(s.name));
+                }
+            });
+            let serviceText = "None";
+            if (services.length > 0) {
+                serviceText = services.join(", ");
+            }
+
+            // Visit history table
+            let rows = "";
+            data.jobs.forEach(j => {
+                if (j.property_id != p.property_id) {
+                    return;
+                }
+                rows += `
+                    <tr>
+                        <td><a href="job.html?id=${j.job_id}">${formatDate(j.scheduled_date)}</a></td>
+                        <td class="wrap">${esc(j.service_names)}</td>
+                        <td><span class="badge inline-badge ${j.status}">${j.status}</span></td>
+                    </tr>
+                `;
+            });
+            let visits = `<span class="muted">No visits yet.</span>`;
+            if (rows !== "") {
+                visits = `<div class="table-wrap"><table><tr><th>Date</th><th>Services</th><th>Status</th></tr>${rows}</table></div>`;
+            }
+
+            let notes = "";
+            if (p.notes) {
+                notes = `<p class="note">${esc(p.notes)}</p>`;
+            }
+
+            let prediction = "";
+            let predictions = data.predictions[p.property_id];
+            if (predictions && predictions.length > 0) {
+                prediction = `<p><strong>Predicted per visit:</strong><br>${predictionList(predictions)}</p>`;
+            }
+
+            return `
+                <div class="card">
+                    <strong>${esc(p.address)}, ${esc(p.city)}, ${esc(p.state)} ${esc(p.zip)}</strong><br>
+                    <span class="muted">${propertyDetails(p)}</span>
+                    ${notes}
+                    <p><strong>Services:</strong> ${serviceText}</p>
+                    ${prediction}
+                    <button class="secondary" onclick="editProperty(${p.property_id})">Edit</button>
+                    <button class="secondary" onclick="showSchedule(${p.property_id})">Schedule visit</button>
+                    <h4>Visits</h4>
+                    ${visits}
+                </div>
+            `;
+        }
+
+        // Add or edit a property
+        // A signed up box and an auto reschedule box for each service
         function showServiceCheckboxes(propertyId) {
             let html = "";
             data.treatment_types.forEach(t => {
-                let current = data.services.find(s => s.property_id == propertyId && s.type_id == t.type_id);
-                let signedUp = current ? "checked" : "";
-                let auto = (!current || current.auto_reschedule == 1) ? "checked" : "";   // new sign-ups default to auto
-                let oneTime = t.interval_days === null;
+                let current = findService(propertyId, t.type_id);
+
+                // New sign ups default to auto
+                let signedUp = "";
+                let auto = "checked";
+                if (current) {
+                    signedUp = "checked";
+                    if (current.auto_reschedule != 1) {
+                        auto = "";
+                    }
+                }
+
+                let reschedule = `<span class="muted">one-time</span>`;
+                if (t.interval_days !== null) {
+                    reschedule = `
+                        <label class="inline muted">
+                            <input type="checkbox" class="auto" data-type="${t.type_id}" ${auto}>
+                            Auto-reschedule every ${t.interval_days} days
+                        </label>
+                    `;
+                }
 
                 html += `
                     <div class="service-option">
                         <label class="inline">
-                            <input type="checkbox" class="service" value="${t.type_id}" ${signedUp}> ${esc(t.name)}
+                            <input type="checkbox" class="service" value="${t.type_id}" ${signedUp} onchange="updatePrediction()"> ${esc(t.name)}
                         </label>
-                        ${oneTime
-                            ? `<span class="muted">one-time</span>`
-                            : `<label class="inline muted">
-                                   <input type="checkbox" class="auto" data-type="${t.type_id}" ${auto}>
-                                   Auto-reschedule every ${t.interval_days} days
-                               </label>`}
+                        ${reschedule}
                     </div>
                 `;
             });
@@ -216,7 +351,7 @@
         }
 
         function editProperty(propertyId) {
-            let p = data.properties.find(p => p.property_id == propertyId);
+            let p = findById(data.properties, "property_id", propertyId);
             editingPropertyId = propertyId;
 
             document.getElementById("property-form-title").innerText = "Edit Property";
@@ -224,13 +359,17 @@
             document.getElementById("city").value = p.city;
             document.getElementById("state").value = p.state;
             document.getElementById("zip").value = p.zip;
-            document.getElementById("lot_acres").value = p.lot_acres !== null ? parseFloat(p.lot_acres) : "";
-            document.getElementById("house_sqft").value = p.house_sqft ?? "";
+            document.getElementById("lot_acres").value = "";
+            if (p.lot_acres !== null) {
+                document.getElementById("lot_acres").value = parseFloat(p.lot_acres);
+            }
+            document.getElementById("house_sqft").value = orBlank(p.house_sqft);
             document.getElementById("heavy_woods").checked = p.heavy_woods == 1;
             document.getElementById("heavy_landscaping").checked = p.heavy_landscaping == 1;
             document.getElementById("near_water").checked = p.near_water == 1;
-            document.getElementById("property_notes").value = p.notes ?? "";
+            document.getElementById("property_notes").value = orBlank(p.notes);
             showServiceCheckboxes(propertyId);
+            updatePrediction();
 
             document.getElementById("property-form").scrollIntoView();
         }
@@ -247,15 +386,20 @@
             document.getElementById("state").value = "WI";
             document.getElementById("property-message").innerText = "";
             showServiceCheckboxes(null);
+            updatePrediction();
         }
 
         function saveProperty() {
             let services = [];
             document.querySelectorAll("#service-checkboxes .service:checked").forEach(box => {
                 let autoBox = document.querySelector(`#service-checkboxes .auto[data-type="${box.value}"]`);
+                let auto = false;
+                if (autoBox) {
+                    auto = autoBox.checked;
+                }
                 services.push({
                     type_id: box.value,
-                    auto_reschedule: autoBox ? autoBox.checked : false
+                    auto_reschedule: auto
                 });
             });
 
@@ -282,22 +426,25 @@
             });
         }
 
-        // ---------- Schedule a visit ----------
+        // Schedule a visit
         function showSchedule(propertyId) {
-            let p = data.properties.find(p => p.property_id == propertyId);
+            let p = findById(data.properties, "property_id", propertyId);
             schedulingPropertyId = propertyId;
 
             document.getElementById("schedule-title").innerText = "Schedule a Visit: " + p.address;
             document.getElementById("schedule-date").value = todayString();
             document.getElementById("schedule-message").innerText = "";
 
-            // Pre-check the services this property is signed up for
+            // Check the services this property has
             let html = "";
             data.treatment_types.forEach(t => {
-                let signedUp = data.services.some(s => s.property_id == propertyId && s.type_id == t.type_id);
+                let checked = "";
+                if (findService(propertyId, t.type_id)) {
+                    checked = "checked";
+                }
                 html += `
                     <label class="inline service-option">
-                        <input type="checkbox" class="schedule-type" value="${t.type_id}" ${signedUp ? "checked" : ""}> ${esc(t.name)}
+                        <input type="checkbox" class="schedule-type" value="${t.type_id}" ${checked}> ${esc(t.name)}
                     </label>
                 `;
             });
@@ -314,7 +461,9 @@
 
         function scheduleVisit() {
             let typeIds = [];
-            document.querySelectorAll(".schedule-type:checked").forEach(box => typeIds.push(box.value));
+            document.querySelectorAll(".schedule-type:checked").forEach(box => {
+                typeIds.push(box.value);
+            });
 
             api("api/properties.php?action=schedule", {
                 property_id: schedulingPropertyId,

@@ -1,19 +1,15 @@
 <?php
-// ============================================================
-// Login / logout / who is logged in
-//   POST api/login.php?action=login   {email, password}
-//   GET  api/login.php?action=me
-//   GET  api/login.php?action=logout
-// ============================================================
+// Login, logout, and who is logged in
+// Actions: login, me, logout
 
 require "config.php";
 
-$action = $_GET["action"] ?? "";
+$action = get_value($_GET, "action");
 
 if ($action === "login") {
     $data = get_json();
-    $email = trim($data["email"] ?? "");
-    $password = $data["password"] ?? "";
+    $email = trim(get_value($data, "email"));
+    $password = get_value($data, "password");
 
     $stmt = $conn->prepare("SELECT * FROM employees WHERE email = ? AND active = 1");
     $stmt->bind_param("s", $email);

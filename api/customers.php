@@ -1,19 +1,16 @@
 <?php
-// ============================================================
-// Customers (manager only)
-//   GET  api/customers.php?action=list&search=smith
-//   GET  api/customers.php?action=get&id=5
-//   POST api/customers.php?action=save  {customer_id (blank = new), first_name, last_name, phone, email, notes}
-// ============================================================
+// Customers, manager only
+// Actions: list, get, save
 
 require "config.php";
+require_once "predict.php";
 require_manager();
 
-$action = $_GET["action"] ?? "";
+$action = get_value($_GET, "action");
 
 if ($action === "list") {
-    // Search by name, phone, or any of their property addresses
-    $like = "%" . trim($_GET["search"] ?? "") . "%";
+    // Search by name, phone, or property address
+    $like = "%" . trim(get_value($_GET, "search")) . "%";
 
     $stmt = $conn->prepare("
         SELECT c.*,
@@ -29,8 +26,8 @@ if ($action === "list") {
     send($stmt->get_result()->fetch_all(MYSQLI_ASSOC));
 
 } elseif ($action === "get") {
-    // One customer with their properties, services, and visit history
-    $id = intval($_GET["id"] ?? 0);
+    // One customer with properties, services, and visits
+    $id = intval(get_value($_GET, "id", 0));
 
     $stmt = $conn->prepare("SELECT * FROM customers WHERE customer_id = ?");
     $stmt->bind_param("i", $id);
@@ -58,7 +55,7 @@ if ($action === "list") {
     $stmt->execute();
     $services = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
-    // Recent and upcoming visits for all their properties
+    // Recent and upcoming visits
     $stmt = $conn->prepare("
         SELECT j.job_id, j.property_id, j.scheduled_date, j.status,
                GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS service_names
@@ -75,26 +72,39 @@ if ($action === "list") {
     $stmt->execute();
     $jobs = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
-    // All service types, for the checkboxes
+    // All service types for the checkboxes
     $types = $conn->query("SELECT * FROM treatment_types WHERE active = 1 ORDER BY name")->fetch_all(MYSQLI_ASSOC);
+
+    // Model predictions for each property
+    $predictions = [];
+    foreach ($properties as $property) {
+        $type_ids = [];
+        foreach ($services as $service) {
+            if ($service["property_id"] == $property["property_id"]) {
+                $type_ids[] = intval($service["type_id"]);
+            }
+        }
+        $predictions[$property["property_id"]] = predict_property($conn, $property, $type_ids);
+    }
 
     send([
         "customer" => $customer,
         "properties" => $properties,
+        "predictions" => $predictions,
         "services" => $services,
         "jobs" => $jobs,
         "treatment_types" => $types
     ]);
 
 } elseif ($action === "save") {
-    // Add a new customer (no customer_id) or update an existing one
+    // Add a new customer or update one
     $data = get_json();
-    $id = intval($data["customer_id"] ?? 0);
-    $first = trim($data["first_name"] ?? "");
-    $last  = trim($data["last_name"] ?? "");
-    $phone = trim($data["phone"] ?? "");
-    $email = trim($data["email"] ?? "");
-    $notes = trim($data["notes"] ?? "");
+    $id = intval(get_value($data, "customer_id", 0));
+    $first = trim(get_value($data, "first_name"));
+    $last  = trim(get_value($data, "last_name"));
+    $phone = trim(get_value($data, "phone"));
+    $email = trim(get_value($data, "email"));
+    $notes = trim(get_value($data, "notes"));
 
     if ($first === "" || $last === "") {
         send(["error" => "First and last name are required"]);

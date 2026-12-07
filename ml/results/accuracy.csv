@@ -1,0 +1,25 @@
+service,method,test_visits,avg_error_gallons,pct_within_warning_limit
+Mosquito & Tick,Service average,2436,5.999,30.3
+Mosquito & Tick,Property history (level 2),2436,1.079,94.4
+Mosquito & Tick,Linear regression (level 3),2436,0.971,95.8
+Mosquito & Tick,Random forest (comparison),2436,0.795,97.0
+Exterior Spider,Service average,869,2.162,57.7
+Exterior Spider,Property history (level 2),869,0.534,97.5
+Exterior Spider,Linear regression (level 3),869,0.468,98.5
+Exterior Spider,Random forest (comparison),869,0.377,98.4
+Wasp,Service average,809,2.079,55.9
+Wasp,Property history (level 2),809,0.505,98.6
+Wasp,Linear regression (level 3),809,0.42,98.8
+Wasp,Random forest (comparison),809,0.336,98.8
+Exterior Ant,Service average,316,0.703,96.2
+Exterior Ant,Property history (level 2),316,0.184,97.8
+Exterior Ant,Linear regression (level 3),316,0.704,87.0
+Exterior Ant,Random forest (comparison),316,0.647,91.5
+Interior Spider,Service average,1586,0.112,99.9
+Interior Spider,Property history (level 2),1586,0.073,99.3
+Interior Spider,Linear regression (level 3),1586,0.119,99.9
+Interior Spider,Random forest (comparison),1586,0.089,99.8
+Interior Ant,Service average,98,0.337,100.0
+Interior Ant,Property history (level 2),98,0.276,99.0
+Interior Ant,Linear regression (level 3),98,0.334,100.0
+Interior Ant,Random forest (comparison),98,0.341,100.0

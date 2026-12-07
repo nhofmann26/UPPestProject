@@ -24,9 +24,11 @@ HTML page → `api()` in `js/app.js` → `api/<thing>.php` → `api/config.php` 
 - `api/amounts.php` - spray amount rules: half-gallon rounding, expected gallons, overspray / ineffective warnings
 - `api/routing.php` - route math: distances, day length, best stop order (shop = center of Kaukauna)
 - `api/routes.php` - Optimize route, day summaries, and Auto-assign to crews (manager)
+- `api/predict.php` - the learned gallon model (from `ml/`): predicted amounts per visit on the customer page, plus each crew's daily truck load
 - `sql/schema.sql` - tables
 - `sql/seed.sql` - sample data (generated - don't edit by hand)
 - `tools/generate_data.php` - makes `sql/seed.sql`: a sample company with 2 seasons of visits (not uploaded to the server)
+- `ml/` - Python gallon predictions: trains and tests the model, saves it for the app (see `ml/README.md`; not uploaded to the server)
 
 ## Local Setup (XAMPP)
 1. Clone this repo into `C:\xampp\htdocs\pestapp`
@@ -44,5 +46,6 @@ then import `sql/schema.sql` and `sql/seed.sql` again (this wipes all data).
 
 ## Deploying (InfinityFree)
 Upload the `.html` files and the `api`, `css`, `js` folders to `htdocs/pestapp/`.
-Don't upload `.git`, `sql`, `tools`, or your local `api/config.local.php` - the server keeps its own.
+Don't upload `.git`, `sql`, `tools`, `ml`, or your local `api/config.local.php` - the server keeps its own.
+After importing the SQL on the server, also import `ml/prediction_models.sql`.
 Open `api/check.php` to confirm the database connects.

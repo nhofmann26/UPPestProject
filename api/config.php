@@ -1,41 +1,67 @@
 <?php
-// ============================================================
-// Shared setup - every API file starts with: require "config.php";
-// Database login details live in config.local.php (not in git).
-// ============================================================
+// Shared setup used by every API file
+// The database login is kept in config.local.php, which is not in git
 
 header("Content-Type: application/json");
 session_start();
 
-// Fox Valley time, so start/end times on records are correct
+// Fox Valley time so record times are correct
 date_default_timezone_set("America/Chicago");
 
-// Any unexpected PHP error is sent back as JSON instead of an HTML page
-set_exception_handler(function ($e) {
+// Send unexpected errors back as JSON
+function send_server_error($e) {
     http_response_code(500);
     echo json_encode(["error" => "Server error: " . $e->getMessage()]);
     exit;
-});
+}
+set_exception_handler("send_server_error");
 
 require __DIR__ . "/config.local.php";
 
 $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
 $conn->set_charset("utf8mb4");
-$conn->query("SET time_zone = '" . date("P") . "'");   // MySQL uses the same time zone as PHP
+$conn->query("SET time_zone = '" . date("P") . "'");   // MySQL uses the same time zone
 
 
-// ---------- Helper functions ----------
+// Helper functions
 
-// Send data back to the page as JSON and stop
+// Send JSON back to the page and stop
 function send($data) {
     echo json_encode($data);
     exit;
 }
 
-// Read the JSON a page sent with api(url, data)
+// Read the JSON sent by the page
 function get_json() {
     $data = json_decode(file_get_contents("php://input"), true);
-    return $data ?? [];
+    if ($data === null) {
+        return [];
+    }
+    return $data;
+}
+
+// Get one value from the page data, or the default when it is missing
+function get_value($data, $key, $default = "") {
+    if (isset($data[$key])) {
+        return $data[$key];
+    }
+    return $default;
+}
+
+// Get a number from the page data, or null when the box was left empty
+function get_number($data, $key) {
+    if (!isset($data[$key]) || $data[$key] === "") {
+        return null;
+    }
+    return floatval($data[$key]);
+}
+
+// Same as get_number but for whole numbers like ids
+function get_whole_number($data, $key) {
+    if (!isset($data[$key]) || $data[$key] === "") {
+        return null;
+    }
+    return intval($data[$key]);
 }
 
 // Stop unless someone is logged in

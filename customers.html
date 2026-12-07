@@ -17,7 +17,7 @@
 
         <button class="secondary" onclick="toggleAddForm()">+ Add Customer</button>
 
-        <!-- Hidden until "+ Add Customer" is clicked -->
+        <!-- Hidden until Add Customer is clicked -->
         <div class="card" id="add-form" style="display: none;">
             <h3>New Customer</h3>
             <label for="first_name">First name</label>
@@ -40,7 +40,9 @@
 
     <script src="js/app.js"></script>
     <script>
-        startPage("manager").then(loadCustomers);
+        startPage("manager").then(() => {
+            loadCustomers();
+        });
 
         function loadCustomers() {
             let search = document.getElementById("search").value;
@@ -50,21 +52,32 @@
 
                 let html = "";
                 customers.forEach(c => {
+                    let word = "properties";
+                    if (c.property_count == 1) {
+                        word = "property";
+                    }
                     html += `
                         <a class="card card-link" href="customer.html?id=${c.customer_id}">
                             <strong>${esc(c.last_name)}, ${esc(c.first_name)}</strong><br>
                             ${esc(c.phone)}<br>
-                            <span class="muted">${c.property_count} ${c.property_count == 1 ? "property" : "properties"}</span>
+                            <span class="muted">${c.property_count} ${word}</span>
                         </a>
                     `;
                 });
-                document.getElementById("customers").innerHTML = html || `<p class="muted">No customers found.</p>`;
+                if (html === "") {
+                    html = `<p class="muted">No customers found.</p>`;
+                }
+                document.getElementById("customers").innerHTML = html;
             });
         }
 
         function toggleAddForm() {
             let form = document.getElementById("add-form");
-            form.style.display = form.style.display === "none" ? "block" : "none";
+            if (form.style.display === "none") {
+                form.style.display = "block";
+            } else {
+                form.style.display = "none";
+            }
         }
 
         function addCustomer() {
@@ -78,7 +91,7 @@
                 if (result.error) {
                     document.getElementById("message").innerText = result.error;
                 } else {
-                    // Go straight to their page to add a property
+                    // Go to their page to add a property
                     window.location.href = "customer.html?id=" + result.customer_id + "#new-property";
                 }
             });
