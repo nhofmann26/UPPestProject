@@ -62,7 +62,7 @@ input, select, textarea {
     width: 100%;
     box-sizing: border-box;
     padding: 10px;
-    font-size: 16px;            /* stops phones from zooming in */
+    font-size: 16px; /* stops phones from zooming in */
     border: 1px solid #bbb;
     border-radius: 6px;
     margin-top: 4px;
@@ -129,9 +129,9 @@ button:hover {
 
 .badge.scheduled { background: #dbe9ff; }
 .badge.completed { background: #d4edda; }
-.badge.skipped   { background: #f8d7da; }
-.badge.inline-badge { float: none; }   /* stays in its table cell */
-.badge.flag      { background: #fff3cd; margin-left: 5px; }   /* amount warnings, always with an icon and words */
+.badge.skipped { background: #f8d7da; }
+.badge.inline-badge { float: none; } /* stays in its table cell */
+.badge.flag { background: #fff3cd; margin-left: 5px; } /* amount warnings, always with an icon and words */
 
 .big-button {
     padding: 18px;
@@ -280,7 +280,7 @@ th, td {
 }
 
 td.wrap {
-    white-space: normal;   /* long lists wrap */
+    white-space: normal; /* long lists wrap */
 }
 
 th {

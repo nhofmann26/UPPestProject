@@ -16,7 +16,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 
 import matplotlib
-matplotlib.use("Agg")   # save charts to files
+matplotlib.use("Agg") # save charts to files
 import matplotlib.pyplot as plt
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -26,15 +26,14 @@ SQL_OUT = PROJECT / "ml" / "prediction_models.sql"
 TRAIN_YEAR = 2025
 TEST_YEAR = 2026
 
-
 # Load the data
 
 QUERY = """
     SELECT js.type_id, t.name AS service, t.size_basis,
-           js.gallons_applied AS gallons,
-           j.job_id, j.property_id, j.scheduled_date, j.employee_id,
-           j.wind_mph, j.temperature_f,
-           p.lot_acres, p.house_sqft, p.heavy_woods, p.heavy_landscaping, p.near_water
+        js.gallons_applied AS gallons,
+        j.job_id, j.property_id, j.scheduled_date, j.employee_id,
+        j.wind_mph, j.temperature_f,
+        p.lot_acres, p.house_sqft, p.heavy_woods, p.heavy_landscaping, p.near_water
     FROM job_services js
     JOIN jobs j ON j.job_id = js.job_id
     JOIN treatment_types t ON t.type_id = js.type_id
@@ -43,13 +42,11 @@ QUERY = """
     ORDER BY j.scheduled_date, j.job_id
 """
 
-
 def read_db_login():
     """Read the database login from api/config.local.php."""
     text = (PROJECT / "api" / "config.local.php").read_text()
     login = dict(re.findall(r'define\("(DB_\w+)",\s*"([^"]*)"\)', text))
     return login
-
 
 def connect(sqlite_path=None):
     """Connect to MySQL, or a SQLite copy for testing."""
@@ -61,7 +58,6 @@ def connect(sqlite_path=None):
     login = read_db_login()
     return mysql.connector.connect(host=login["DB_HOST"], user=login["DB_USER"],
                                    password=login["DB_PASS"], database=login["DB_NAME"])
-
 
 def load_visits(conn):
     cursor = conn.cursor()
@@ -75,7 +71,6 @@ def load_visits(conn):
     df["scheduled_date"] = pd.to_datetime(df["scheduled_date"])
     df["year"] = df["scheduled_date"].dt.year
     return df
-
 
 # Features, PHP builds the same list in api/predict.php
 
@@ -96,7 +91,6 @@ def size_class(basis, acres, sqft):
             return "medium"
         return "large"
     return "any"
-
 
 def build_features(df, basis, crews):
     """One row of features per visit, based on lot or house size."""
@@ -126,10 +120,9 @@ def build_features(df, basis, crews):
         X["house_1000_sqft"] = sqft / 1000
 
     X["temperature_f"] = df["temperature_f"].fillna(70)
-    for crew in crews[1:]:   # the first crew is the baseline
+    for crew in crews[1:]: # the first crew is the baseline
         X[f"crew_{crew}"] = (df["employee_id"] == crew).astype(int)
     return X
-
 
 # Comparison methods
 
@@ -146,13 +139,11 @@ def history_predictions(train, test):
             past.append(row["gallons"])
     return test.index.map(predictions)
 
-
 def allowed_error(service_type, gallons, basis, acres, sqft):
     """How far off a prediction can be before the warning rules flag it."""
     if basis == "lot":
         return {"small": 2, "medium": 3, "medium_large": 3, "large": 4}[size_class(basis, acres, sqft)]
     return max(1.0, gallons * 0.40)
-
 
 # Run everything
 
@@ -171,7 +162,7 @@ def main():
     crews = sorted(df["employee_id"].dropna().unique().astype(int).tolist())
     accuracy_rows = []
     coefficient_rows = []
-    deploy = {}   # the final model for each service
+    deploy = {} # the final model for each service
     chart_data = {}
 
     for type_id, data in df.groupby("type_id"):
@@ -237,7 +228,6 @@ def main():
         print("Saved the model to the prediction_models table.")
     conn.close()
 
-
 def save_charts(chart_data, coefficients):
     """Predicted against actual for each service, and the mosquito coefficients."""
     green = "#1f8a5c"
@@ -281,47 +271,45 @@ def save_charts(chart_data, coefficients):
         fig.savefig(RESULTS / "mosquito_coefficients.png", dpi=130)
         plt.close(fig)
 
-
 def write_sql(deploy, accuracy, df):
     """Write ml/prediction_models.sql to import on the live site."""
     lines = [
         "# Gallon prediction models made by ml/train_model.py on " + datetime.now().strftime("%Y-%m-%d %H:%M"),
         "# Import into the pestapp database to update the predictions",
         "",
-        "CREATE TABLE IF NOT EXISTS prediction_models (",
-        "    type_id     INT NOT NULL,",
-        "    feature     VARCHAR(40) NOT NULL,       # (intercept) is the starting amount",
-        "    coefficient DECIMAL(12,5) NOT NULL,     # gallons added per unit of the feature",
-        "    PRIMARY KEY (type_id, feature)",
-        ") ENGINE=InnoDB;",
+        "CREATE TABLE IF NOT EXISTS `prediction_models` (",
+        "  `type_id` int(11) NOT NULL,",
+        "  `feature` varchar(40) NOT NULL, # (intercept) is the starting amount",
+        "  `coefficient` decimal(12,5) NOT NULL, # gallons added per unit of the feature",
+        "  PRIMARY KEY (`type_id`, `feature`)",
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;",
         "",
-        "CREATE TABLE IF NOT EXISTS prediction_runs (",
-        "    type_id        INT PRIMARY KEY,",
-        "    trained_at     DATETIME NOT NULL,",
-        "    training_rows  INT NOT NULL,",
-        "    avg_error_gal  DECIMAL(6,3),             # model's average error",
-        "    history_error_gal DECIMAL(6,3)           # property history error to compare",
-        ") ENGINE=InnoDB;",
+        "CREATE TABLE IF NOT EXISTS `prediction_runs` (",
+        "  `type_id` int(11) NOT NULL PRIMARY KEY,",
+        "  `trained_at` datetime NOT NULL,",
+        "  `training_rows` int(11) NOT NULL,",
+        "  `avg_error_gal` decimal(6,3) DEFAULT NULL, # model's average error",
+        "  `history_error_gal` decimal(6,3) DEFAULT NULL # property history error to compare",
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;",
         "",
-        "DELETE FROM prediction_models;",
-        "DELETE FROM prediction_runs;",
+        "DELETE FROM `prediction_models`;",
+        "DELETE FROM `prediction_runs`;",
         "",
     ]
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for type_id, (names, coefs, intercept) in deploy.items():
         rows = [f"({type_id}, '(intercept)', {intercept:.5f})"]
         rows += [f"({type_id}, '{name}', {value:.5f})" for name, value in zip(names, coefs)]
-        lines.append("INSERT INTO prediction_models (type_id, feature, coefficient) VALUES\n    "
-                     + ",\n    ".join(rows) + ";")
+        lines.append("INSERT INTO `prediction_models` (`type_id`, `feature`, `coefficient`) VALUES\n"
+                     + ",\n".join(rows) + ";")
 
         service = df.loc[df["type_id"] == type_id, "service"].iloc[0]
         result = accuracy[accuracy["service"] == service].set_index("method")["avg_error_gallons"]
-        lines.append("INSERT INTO prediction_runs (type_id, trained_at, training_rows, avg_error_gal, history_error_gal) "
+        lines.append("INSERT INTO `prediction_runs` (`type_id`, `trained_at`, `training_rows`, `avg_error_gal`, `history_error_gal`) "
                      f"VALUES ({type_id}, '{now}', {int((df['type_id'] == type_id).sum())}, "
                      f"{result['Linear regression (level 3)']}, {result['Property history (level 2)']});")
         lines.append("")
     SQL_OUT.write_text("\n".join(lines))
-
 
 def run_sql_file(conn):
     """Run ml/prediction_models.sql one statement at a time."""
@@ -332,7 +320,6 @@ def run_sql_file(conn):
         if code.strip():
             cursor.execute(code)
     conn.commit()
-
 
 if __name__ == "__main__":
     main()

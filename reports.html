@@ -74,7 +74,7 @@
 
         startPage("manager").then(() => {
             let today = todayString();
-            document.getElementById("from").value = today.substring(0, 4) + "-01-01";   // January 1 this year
+            document.getElementById("from").value = today.substring(0, 4) + "-01-01"; // January 1 this year
             document.getElementById("to").value = today;
             loadReport();
         });
@@ -289,6 +289,6 @@
                 }
             });
         }
-    </script>
+</script>
 </body>
 </html>

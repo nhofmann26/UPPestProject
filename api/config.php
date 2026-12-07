@@ -20,8 +20,7 @@ require __DIR__ . "/config.local.php";
 
 $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
 $conn->set_charset("utf8mb4");
-$conn->query("SET time_zone = '" . date("P") . "'");   // MySQL uses the same time zone
-
+$conn->query("SET time_zone = '" . date("P") . "'"); // MySQL uses the same time zone
 
 // Helper functions
 

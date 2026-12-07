@@ -25,14 +25,14 @@ if ($action === "list") {
     require_manager();
     $data = get_json();
 
-    $id        = intval(get_value($data, "product_id", 0));
-    $name      = trim(get_value($data, "name"));
-    $epa       = trim(get_value($data, "epa_reg_number"));
-    $unit      = trim(get_value($data, "unit"));
-    $mix_rate  = get_number($data, "mix_rate");
-    $on_hand   = floatval(get_value($data, "quantity_on_hand", 0));
-    $reorder   = floatval(get_value($data, "reorder_level", 0));
-    $active    = empty($data["active"]) ? 0 : 1;
+    $id = intval(get_value($data, "product_id", 0));
+    $name = trim(get_value($data, "name"));
+    $epa = trim(get_value($data, "epa_reg_number"));
+    $unit = trim(get_value($data, "unit"));
+    $mix_rate = get_number($data, "mix_rate");
+    $on_hand = floatval(get_value($data, "quantity_on_hand", 0));
+    $reorder = floatval(get_value($data, "reorder_level", 0));
+    $active = empty($data["active"]) ? 0 : 1;
 
     if ($name === "" || $unit === "") {
         send(["error" => "Name and unit are required"]);

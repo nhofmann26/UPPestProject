@@ -14,11 +14,11 @@ if ($action === "list") {
 
     $stmt = $conn->prepare("
         SELECT c.*,
-               (SELECT COUNT(*) FROM properties p WHERE p.customer_id = c.customer_id) AS property_count
+            (SELECT COUNT(*) FROM properties p WHERE p.customer_id = c.customer_id) AS property_count
         FROM customers c
         WHERE CONCAT(c.first_name, ' ', c.last_name) LIKE ?
-           OR c.phone LIKE ?
-           OR EXISTS (SELECT 1 FROM properties p WHERE p.customer_id = c.customer_id AND p.address LIKE ?)
+            OR c.phone LIKE ?
+            OR EXISTS (SELECT 1 FROM properties p WHERE p.customer_id = c.customer_id AND p.address LIKE ?)
         ORDER BY c.last_name, c.first_name
     ");
     $stmt->bind_param("sss", $like, $like, $like);
@@ -58,7 +58,7 @@ if ($action === "list") {
     // Recent and upcoming visits
     $stmt = $conn->prepare("
         SELECT j.job_id, j.property_id, j.scheduled_date, j.status,
-               GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS service_names
+            GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS service_names
         FROM jobs j
         JOIN properties p ON p.property_id = j.property_id
         LEFT JOIN job_services js ON js.job_id = j.job_id
@@ -101,7 +101,7 @@ if ($action === "list") {
     $data = get_json();
     $id = intval(get_value($data, "customer_id", 0));
     $first = trim(get_value($data, "first_name"));
-    $last  = trim(get_value($data, "last_name"));
+    $last = trim(get_value($data, "last_name"));
     $phone = trim(get_value($data, "phone"));
     $email = trim(get_value($data, "email"));
     $notes = trim(get_value($data, "notes"));

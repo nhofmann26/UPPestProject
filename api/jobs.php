@@ -12,7 +12,6 @@ $action = get_value($_GET, "action");
 $me = $_SESSION["employee_id"];
 $is_manager = $_SESSION["role"] === "manager";
 
-
 // Load one job, applicators can only open their own
 function find_job($job_id) {
     global $conn, $me, $is_manager;
@@ -57,7 +56,7 @@ function renumber_route($employee_id, $date, $insert_job_id = 0, $position = nul
     }
 
     if ($insert_job_id) {
-        $first_open = 0;   // stops already started or done
+        $first_open = 0; // stops already started or done
         foreach ($stops as $i => $stop) {
             if ($stop["status"] !== "scheduled" || $stop["start_time"]) {
                 $first_open = $i + 1;
@@ -83,7 +82,6 @@ function renumber_route($employee_id, $date, $insert_job_id = 0, $position = nul
     }
 }
 
-
 // After a visit, schedule the next one for services with auto reschedule
 // Services due the same day share one visit
 function schedule_next_visits($job) {
@@ -95,9 +93,9 @@ function schedule_next_visits($job) {
         JOIN treatment_types t ON t.type_id = js.type_id
         JOIN property_services ps ON ps.property_id = ? AND ps.type_id = js.type_id
         WHERE js.job_id = ?
-          AND ps.auto_reschedule = 1
-          AND ps.active = 1
-          AND t.interval_days IS NOT NULL
+            AND ps.auto_reschedule = 1
+            AND ps.active = 1
+            AND t.interval_days IS NOT NULL
     ");
     $stmt->bind_param("ii", $job["property_id"], $job["job_id"]);
     $stmt->execute();
@@ -114,7 +112,7 @@ function schedule_next_visits($job) {
             FROM jobs j
             JOIN job_services js ON js.job_id = j.job_id
             WHERE j.property_id = ? AND js.type_id = ?
-              AND j.status = 'scheduled' AND j.scheduled_date > CURDATE()
+                AND j.status = 'scheduled' AND j.scheduled_date > CURDATE()
         ");
         $check->bind_param("ii", $job["property_id"], $type_id);
         $check->execute();
@@ -149,7 +147,6 @@ function schedule_next_visits($job) {
     return $scheduled;
 }
 
-
 // Save one service: gallons, notes, the warning check, and products
 // Concentrate is worked out here from gallons and mix rate
 // use_stock takes product out of inventory, not used for past visits
@@ -173,8 +170,8 @@ function save_service($job, $job_service_id, $type_id, $service, $use_stock) {
 
     // Products
     $get_product = $conn->prepare("SELECT name, mix_rate FROM products WHERE product_id = ? AND active = 1");
-    $save_used   = $conn->prepare("INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES (?, ?, ?)");
-    $take_stock  = $conn->prepare("UPDATE products SET quantity_on_hand = quantity_on_hand - ? WHERE product_id = ?");
+    $save_used = $conn->prepare("INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES (?, ?, ?)");
+    $take_stock = $conn->prepare("UPDATE products SET quantity_on_hand = quantity_on_hand - ? WHERE product_id = ?");
 
     foreach (get_value($service, "products", []) as $used) {
         $product_id = intval(get_value($used, "product_id", 0));
@@ -226,17 +223,16 @@ function warning_text($warnings) {
     return implode("\n", $lines);
 }
 
-
 // Jobs for the manager screens with customer and services
 function list_jobs($where, $types, $params) {
     global $conn;
 
     $stmt = $conn->prepare("
         SELECT j.job_id, j.scheduled_date, j.route_order, j.status,
-               j.employee_id, j.helper_employee_id, j.start_time, j.end_time,
-               c.first_name, c.last_name, p.address, p.city,
-               GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS services,
-               SUM(js.amount_flag IN ('overspray', 'ineffective')) AS warnings
+            j.employee_id, j.helper_employee_id, j.start_time, j.end_time,
+            c.first_name, c.last_name, p.address, p.city,
+            GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS services,
+            SUM(js.amount_flag IN ('overspray', 'ineffective')) AS warnings
         FROM jobs j
         JOIN properties p ON p.property_id = j.property_id
         JOIN customers c ON c.customer_id = p.customer_id
@@ -246,11 +242,10 @@ function list_jobs($where, $types, $params) {
         GROUP BY j.job_id, p.property_id, c.customer_id
         ORDER BY j.scheduled_date, j.route_order IS NULL, j.route_order
     ");
-    $stmt->bind_param($types, ...$params);   // ... passes each value in the list separately
+    $stmt->bind_param($types, ...$params); // ... passes each value in the list separately
     $stmt->execute();
     return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 }
-
 
 if ($action === "day") {
     // Every job on one day
@@ -275,7 +270,7 @@ if ($action === "day") {
     }
 
     $employee_id = get_whole_number($data, "employee_id");
-    $helper_id   = get_whole_number($data, "helper_employee_id");
+    $helper_id = get_whole_number($data, "helper_employee_id");
     $route_order = get_whole_number($data, "route_order");
     $date = get_value($data, "scheduled_date");
 
@@ -333,7 +328,7 @@ if ($action === "day") {
 
     $properties = $conn->query("
         SELECT p.property_id, p.address, p.city, c.first_name, c.last_name,
-               GROUP_CONCAT(ps.type_id) AS type_ids
+            GROUP_CONCAT(ps.type_id) AS type_ids
         FROM properties p
         JOIN customers c ON c.customer_id = p.customer_id
         LEFT JOIN property_services ps ON ps.property_id = p.property_id AND ps.active = 1
@@ -356,15 +351,15 @@ if ($action === "day") {
 
     $property_id = intval(get_value($data, "property_id", 0));
     $employee_id = intval(get_value($data, "employee_id", 0));
-    $helper_id   = get_whole_number($data, "helper_employee_id");
-    $date        = get_value($data, "date");
-    $start       = get_value($data, "start");
-    $end         = get_value($data, "end");
+    $helper_id = get_whole_number($data, "helper_employee_id");
+    $date = get_value($data, "date");
+    $start = get_value($data, "start");
+    $end = get_value($data, "end");
     $temperature = get_number($data, "temperature_f");
-    $wind        = get_number($data, "wind_mph");
-    $conditions  = trim(get_value($data, "conditions"));
-    $notes       = trim(get_value($data, "notes"));
-    $services    = get_value($data, "services", []);
+    $wind = get_number($data, "wind_mph");
+    $conditions = trim(get_value($data, "conditions"));
+    $notes = trim(get_value($data, "notes"));
+    $services = get_value($data, "services", []);
 
     if ($property_id === 0) {
         send(["error" => "Pick a property"]);
@@ -392,14 +387,14 @@ if ($action === "day") {
     }
 
     $start_time = "$date $start:00";
-    $end_time   = "$date $end:00";
+    $end_time = "$date $end:00";
     $warnings = [];
 
     $conn->begin_transaction();
     try {
         $stmt = $conn->prepare("
             INSERT INTO jobs (property_id, employee_id, helper_employee_id, scheduled_date, status,
-                              start_time, end_time, temperature_f, wind_mph, conditions, notes)
+                start_time, end_time, temperature_f, wind_mph, conditions, notes)
             VALUES (?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?)
         ");
         $stmt->bind_param("iiisssddss", $property_id, $employee_id, $helper_id, $date, $start_time, $end_time,
@@ -440,8 +435,8 @@ if ($action === "day") {
 
     $stmt = $conn->prepare("
         SELECT j.job_id, j.route_order, j.status, j.start_time, j.end_time,
-               c.first_name, c.last_name, p.address, p.city,
-               GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS services
+            c.first_name, c.last_name, p.address, p.city,
+            GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS services
         FROM jobs j
         JOIN properties p ON p.property_id = j.property_id
         JOIN customers c ON c.customer_id = p.customer_id
@@ -471,7 +466,7 @@ if ($action === "day") {
 
     $stmt = $conn->prepare("
         SELECT js.job_service_id, js.type_id, js.gallons_applied, js.expected_gallons,
-               js.amount_flag, js.notes, t.name, t.default_product_id
+            js.amount_flag, js.notes, t.name, t.default_product_id
         FROM job_services js
         JOIN treatment_types t ON t.type_id = js.type_id
         WHERE js.job_id = ?
@@ -582,7 +577,7 @@ if ($action === "day") {
     $stmt = $conn->prepare("SELECT job_service_id, type_id FROM job_services WHERE job_id = ?");
     $stmt->bind_param("i", $job["job_id"]);
     $stmt->execute();
-    $valid_services = [];   // type id for each service on this visit
+    $valid_services = []; // type id for each service on this visit
     foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
         $valid_services[$row["job_service_id"]] = $row["type_id"];
     }
@@ -592,9 +587,9 @@ if ($action === "day") {
     try {
         // The visit itself
         $temperature = get_number($data, "temperature_f");
-        $wind        = get_number($data, "wind_mph");
-        $conditions  = trim(get_value($data, "conditions"));
-        $notes       = trim(get_value($data, "notes"));
+        $wind = get_number($data, "wind_mph");
+        $conditions = trim(get_value($data, "conditions"));
+        $notes = trim(get_value($data, "notes"));
 
         $stmt = $conn->prepare("
             UPDATE jobs

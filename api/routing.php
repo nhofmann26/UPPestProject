@@ -5,12 +5,11 @@
 // The shop in the center of Kaukauna, every route starts and ends here
 const SHOP = ["lat" => 44.2780, "lng" => -88.2721];
 
-const WORKDAY_MINUTES = 480;   // 8 hour day
-const ROAD_FACTOR     = 1.3;   // roads are longer than a straight line
-const DRIVE_MPH       = 30;
-const PARK_MINUTES    = 3;     // park and get set up
-const CREW_SPEEDUP    = 1.67;  // two applicators get more done
-
+const WORKDAY_MINUTES = 480; // 8 hour day
+const ROAD_FACTOR = 1.3; // roads are longer than a straight line
+const DRIVE_MPH = 30;
+const PARK_MINUTES = 3; // park and get set up
+const CREW_SPEEDUP = 1.67; // two applicators get more done
 
 // Road miles between two points
 function distance_miles($a, $b) {
@@ -106,7 +105,7 @@ function best_order($start, $stops) {
             for ($k = $i + 1; $k < $n - 1; $k++) {
                 // Compare the route before and after reversing this section
                 $before = distance_miles($points[$i - 1], $points[$i]) + distance_miles($points[$k], $points[$k + 1]);
-                $after  = distance_miles($points[$i - 1], $points[$k]) + distance_miles($points[$i], $points[$k + 1]);
+                $after = distance_miles($points[$i - 1], $points[$k]) + distance_miles($points[$i], $points[$k + 1]);
                 if ($after < $before - 0.001) {
                     $section = array_reverse(array_slice($points, $i, $k - $i + 1));
                     array_splice($points, $i, $k - $i + 1, $section);
@@ -157,11 +156,11 @@ function cheapest_insert($stops, $new) {
 // Type ids match the seed data, new types use 12 minutes
 function service_minutes_estimate($type_id, $property) {
     $acres = $property["lot_acres"] === null ? 0.75 : floatval($property["lot_acres"]);
-    $sqft  = $property["house_sqft"] === null ? 3500 : intval($property["house_sqft"]);
+    $sqft = $property["house_sqft"] === null ? 3500 : intval($property["house_sqft"]);
     switch (intval($type_id)) {
-        case 1: return min(45, 18 + 9 * $acres);          // mosquito, up to 45 on large lots
-        case 2: return 12 + min(3, $sqft / 2000);         // exterior spider
-        case 3: return 7;                                  // wasp, usually with spider
+        case 1: return min(45, 18 + 9 * $acres); // mosquito, up to 45 on large lots
+        case 2: return 12 + min(3, $sqft / 2000); // exterior spider
+        case 3: return 7; // wasp, usually with spider
         case 4: return 10;
         case 5: return 11;
         case 6: return 8;

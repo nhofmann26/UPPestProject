@@ -90,8 +90,8 @@
     <script src="js/app.js"></script>
     <script>
         let customerId = new URLSearchParams(window.location.search).get("id");
-        let data = null;              // the customer, properties, and visits
-        let editingPropertyId = "";   // blank when adding
+        let data = null; // the customer, properties, and visits
+        let editingPropertyId = ""; // blank when adding
         let schedulingPropertyId = "";
 
         startPage("manager").then(() => {
@@ -479,6 +479,6 @@
                 }
             });
         }
-    </script>
+</script>
 </body>
 </html>

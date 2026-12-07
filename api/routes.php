@@ -4,19 +4,18 @@
 
 require "config.php";
 require "routing.php";
-require_once "predict.php";   // truck load and amount rules
+require_once "predict.php"; // truck load and amount rules
 require_manager();
 
 $action = get_value($_GET, "action");
-
 
 // One crew's stops for a day in their current order
 function load_route($employee_id, $date) {
     global $conn;
     $stmt = $conn->prepare("
         SELECT j.job_id, j.status, j.start_time, j.helper_employee_id,
-               p.latitude, p.longitude, p.lot_acres, p.house_sqft,
-               GROUP_CONCAT(js.type_id) AS type_ids
+            p.latitude, p.longitude, p.lot_acres, p.house_sqft,
+            GROUP_CONCAT(js.type_id) AS type_ids
         FROM jobs j
         JOIN properties p ON p.property_id = j.property_id
         LEFT JOIN job_services js ON js.job_id = j.job_id
@@ -43,12 +42,12 @@ function make_stop($row) {
         }
     }
     return [
-        "job_id"  => intval($row["job_id"]),
-        "lat"     => $row["latitude"] === null ? null : floatval($row["latitude"]),
-        "lng"     => $row["longitude"] === null ? null : floatval($row["longitude"]),
+        "job_id" => intval($row["job_id"]),
+        "lat" => $row["latitude"] === null ? null : floatval($row["latitude"]),
+        "lng" => $row["longitude"] === null ? null : floatval($row["longitude"]),
         "minutes" => $minutes,
-        "locked"  => $row["status"] !== "scheduled" || $row["start_time"] !== null,
-        "helper"  => $row["helper_employee_id"],
+        "locked" => $row["status"] !== "scheduled" || $row["start_time"] !== null,
+        "helper" => $row["helper_employee_id"],
     ];
 }
 
@@ -131,7 +130,7 @@ function load_crews() {
     foreach ($applicators as $a) {
         $id = intval($a["employee_id"]);
         if (isset($is_helper[$id])) {
-            continue;   // rides with someone else
+            continue; // rides with someone else
         }
         $partner = get_value($partner_of, $id, null);
         $name = $names[$id];
@@ -146,7 +145,6 @@ function load_crews() {
     }
     return $crews;
 }
-
 
 if ($action === "day") {
     // Miles, day length, and truck load for each crew
@@ -214,9 +212,9 @@ if ($action === "day") {
     // Upcoming unassigned visits, earliest first
     $unassigned = $conn->query("
         SELECT j.job_id, j.scheduled_date, c.first_name, c.last_name, p.address,
-               p.latitude, p.longitude, p.lot_acres, p.house_sqft,
-               'scheduled' AS status, NULL AS start_time, NULL AS helper_employee_id,
-               GROUP_CONCAT(js.type_id) AS type_ids
+            p.latitude, p.longitude, p.lot_acres, p.house_sqft,
+            'scheduled' AS status, NULL AS start_time, NULL AS helper_employee_id,
+            GROUP_CONCAT(js.type_id) AS type_ids
         FROM jobs j
         JOIN properties p ON p.property_id = j.property_id
         JOIN customers c ON c.customer_id = p.customer_id
@@ -231,8 +229,8 @@ if ($action === "day") {
     }
 
     $crews = load_crews();
-    $routes = [];      // stops for each lead and date
-    $placed = [];      // where each visit went
+    $routes = []; // stops for each lead and date
+    $placed = []; // where each visit went
 
     $conn->begin_transaction();
     try {

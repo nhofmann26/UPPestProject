@@ -13,18 +13,18 @@ if (php_sapi_name() !== "cli") {
 }
 
 require __DIR__ . "/../api/amounts.php";
-require __DIR__ . "/../api/routing.php";   // distances and stop order
+require __DIR__ . "/../api/routing.php"; // distances and stop order
 
 mt_srand(495);
 
 const START_DATE = "2025-04-01";
-const TODAY      = "2026-11-30";   // later visits stay scheduled
-const END_DATE   = "2026-12-31";
+const TODAY = "2026-11-30"; // later visits stay scheduled
+const END_DATE = "2026-12-31";
 const PROPERTY_COUNT = 780;
 // Holidays with no work
 const HOLIDAYS = ["2025-05-26", "2025-07-04", "2025-09-01", "2025-11-27", "2025-12-25",
                   "2026-01-01", "2026-05-25", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"];
-const DEMO_HASH = '$2y$10$.mShFk1nh7LXHZgM44jUcePHuochys6s4Zk1bKav3q1iVWEEbJNam';   // demo123
+const DEMO_HASH = '$2y$10$.mShFk1nh7LXHZgM44jUcePHuochys6s4Zk1bKav3q1iVWEEbJNam'; // demo123
 
 // Small random helpers
 function rand_float($min, $max) {
@@ -61,46 +61,45 @@ function sql_value($v) {
     return "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], $v) . "'";
 }
 
-
 // People, services, products, and recommended amounts
 
 $employees = [
-    [1, "Dana",  "Krueger", "manager@pestapp.test", "manager",    "CERT-10001"],
-    [2, "Tyler", "Schmidt", "tyler@pestapp.test",   "applicator", "CERT-20417"],
-    [3, "Emma",  "Reinke",  "emma@pestapp.test",    "applicator", "CERT-20871"],
-    [4, "Megan", "Hart",    "megan@pestapp.test",   "applicator", "CERT-21140"],
-    [5, "Jake",  "Vang",    "jake@pestapp.test",    "applicator", "CERT-20533"],
-    [6, "Luis",  "Ortega",  "luis@pestapp.test",    "applicator", "CERT-21362"],
+    [1, "Dana", "Krueger", "manager@pestapp.test", "manager", "CERT-10001"],
+    [2, "Tyler", "Schmidt", "tyler@pestapp.test", "applicator", "CERT-20417"],
+    [3, "Emma", "Reinke", "emma@pestapp.test", "applicator", "CERT-20871"],
+    [4, "Megan", "Hart", "megan@pestapp.test", "applicator", "CERT-21140"],
+    [5, "Jake", "Vang", "jake@pestapp.test", "applicator", "CERT-20533"],
+    [6, "Luis", "Ortega", "luis@pestapp.test", "applicator", "CERT-21362"],
 ];
 
 // Jake and Luis share a truck, the rest work alone
 // spray_bias is how heavy each crew sprays
 $trucks = [
-    0 => ["lead" => 2, "helper" => null, "speed" => 1.00, "spray_bias" => 0.98],   // Tyler, west Appleton and Greenville
-    1 => ["lead" => 3, "helper" => null, "speed" => 1.00, "spray_bias" => 0.97],   // Emma, Neenah and Menasha
-    2 => ["lead" => 4, "helper" => null, "speed" => 1.00, "spray_bias" => 1.06],   // Megan, Kaukauna area
-    3 => ["lead" => 5, "helper" => 6,    "speed" => 1.67, "spray_bias" => 1.00],   // Jake and Luis, most of Appleton
+    0 => ["lead" => 2, "helper" => null, "speed" => 1.00, "spray_bias" => 0.98], // Tyler, west Appleton and Greenville
+    1 => ["lead" => 3, "helper" => null, "speed" => 1.00, "spray_bias" => 0.97], // Emma, Neenah and Menasha
+    2 => ["lead" => 4, "helper" => null, "speed" => 1.00, "spray_bias" => 1.06], // Megan, Kaukauna area
+    3 => ["lead" => 5, "helper" => 6, "speed" => 1.67, "spray_bias" => 1.00], // Jake and Luis, most of Appleton
 ];
 
 // Products: id, name, unit, mix rate, on hand, reorder level
 $products = [
-    [1, "Demand CS",        "oz",    0.8,  1280, 256],
-    [2, "Bifen I/T",        "oz",    1.0,  640,  128],
-    [3, "Talstar P",        "oz",    1.0,  320,  64],
-    [4, "Rodent Bait Block", "block", null, 900,  200],
-    [5, "Ant Bait Trap",    "trap",  null, 140,  150],   // low on purpose to show the warning
+    [1, "Demand CS", "oz", 0.8, 1280, 256],
+    [2, "Bifen I/T", "oz", 1.0, 640, 128],
+    [3, "Talstar P", "oz", 1.0, 320, 64],
+    [4, "Rodent Bait Block", "block", null, 900, 200],
+    [5, "Ant Bait Trap", "trap", null, 140, 150], // low on purpose to show the warning
 ];
 const DEMAND = 1; const BIFEN = 2; const TALSTAR = 3; const BAIT_BLOCK = 4; const ANT_TRAP = 5;
 
 // Services: id, name, interval days, size basis, outdoor, default product
 $types = [
-    1 => ["Mosquito & Tick", 26,   "lot",   1, DEMAND],
-    2 => ["Exterior Spider", 49,   "house", 1, DEMAND],
-    3 => ["Wasp",            49,   "house", 1, DEMAND],
-    4 => ["Exterior Ant",    null, "none",  1, TALSTAR],
-    5 => ["Interior Spider", 60,   "none",  0, DEMAND],
-    6 => ["Interior Ant",    null, "none",  0, ANT_TRAP],
-    7 => ["Mice",            60,   "none",  0, BAIT_BLOCK],
+    1 => ["Mosquito & Tick", 26, "lot", 1, DEMAND],
+    2 => ["Exterior Spider", 49, "house", 1, DEMAND],
+    3 => ["Wasp", 49, "house", 1, DEMAND],
+    4 => ["Exterior Ant", null, "none", 1, TALSTAR],
+    5 => ["Interior Spider", 60, "none", 0, DEMAND],
+    6 => ["Interior Ant", null, "none", 0, ANT_TRAP],
+    7 => ["Mice", 60, "none", 0, BAIT_BLOCK],
 ];
 const MOSQUITO = 1; const EXT_SPIDER = 2; const WASP = 3; const EXT_ANT = 4;
 const INT_SPIDER = 5; const INT_ANT = 6; const MICE = 7;
@@ -108,10 +107,10 @@ const INT_SPIDER = 5; const INT_ANT = 6; const MICE = 7;
 // Recommended amounts: type, size, min, max, warn gallons, warn percent
 // Mosquito warns at 2, 3, or 4 gallons off and the rest at 40 percent
 $recommended = [
-    [MOSQUITO, "small", 2, 4, 2, null],   [MOSQUITO, "medium", 8, 12, 3, null],
+    [MOSQUITO, "small", 2, 4, 2, null], [MOSQUITO, "medium", 8, 12, 3, null],
     [MOSQUITO, "medium_large", 12, 16, 3, null], [MOSQUITO, "large", 16, 24, 4, null],
     [EXT_SPIDER, "small", 2, 4, null, 40], [EXT_SPIDER, "medium", 6, 10, null, 40], [EXT_SPIDER, "large", 10, 14, null, 40],
-    [WASP, "small", 2, 4, null, 40],       [WASP, "medium", 6, 10, null, 40],       [WASP, "large", 10, 14, null, 40],
+    [WASP, "small", 2, 4, null, 40], [WASP, "medium", 6, 10, null, 40], [WASP, "large", 10, 14, null, 40],
     [EXT_ANT, "any", 2, 4, null, 40],
     [INT_SPIDER, "any", 1, 2, null, 40],
     [INT_ANT, "any", 1, 2, null, 40],
@@ -125,7 +124,6 @@ foreach ($recommended as $r) {
     ];
 }
 
-
 // Simulated weather for every day
 
 $avg_temp = [1 => 20, 2 => 24, 3 => 36, 4 => 48, 5 => 61, 6 => 71, 7 => 76, 8 => 74, 9 => 66, 10 => 53, 11 => 40, 12 => 26];
@@ -134,9 +132,9 @@ for ($d = START_DATE; $d <= END_DATE; $d = add_days($d, 1)) {
     $month = intval(substr($d, 5, 2));
     $roll = mt_rand(1, 100);
     if ($roll <= 9) {
-        $conditions = "Heavy rain";   // no outdoor work
+        $conditions = "Heavy rain"; // no outdoor work
     } elseif ($roll <= 22) {
-        $conditions = "Light rain";   // wait an hour after it stops
+        $conditions = "Light rain"; // wait an hour after it stops
     } elseif ($roll <= 45) {
         $conditions = "Cloudy";
     } elseif ($roll <= 70) {
@@ -147,11 +145,10 @@ for ($d = START_DATE; $d <= END_DATE; $d = add_days($d, 1)) {
 
     $weather[$d] = [
         "temp" => round(normal($avg_temp[$month], 6)),
-        "wind" => max(0, round(normal(7, 4.5))),   // usually light, sometimes strong
+        "wind" => max(0, round(normal(7, 4.5))), // usually light, sometimes strong
         "conditions" => $conditions,
     ];
 }
-
 
 // Customers and properties
 
@@ -168,18 +165,18 @@ $streets = ["Maple Ridge Dr", "Cedar Hollow Ln", "Riverbend Ct", "Elm Park Ave",
 // Areas: city, zip, center lat and lng, how common, crew
 // The two person crew gets the most
 $areas = [
-    ["Appleton",       "54911", 44.272, -88.385, 16, 3],
-    ["Appleton",       "54913", 44.325, -88.420, 10, 3],
-    ["Appleton",       "54915", 44.245, -88.365, 10, 3],
-    ["Appleton",       "54914", 44.268, -88.455, 14, 0],
-    ["Greenville",     "54942", 44.295, -88.537,  8, 0],
-    ["Neenah",         "54956", 44.185, -88.463, 12, 1],
-    ["Menasha",        "54952", 44.202, -88.445,  8, 1],
-    ["Fox Crossing",   "54956", 44.225, -88.505,  6, 1],
-    ["Kaukauna",       "54130", 44.278, -88.272,  9, 2],
-    ["Little Chute",   "54140", 44.280, -88.318,  7, 2],
-    ["Kimberly",       "54136", 44.272, -88.339,  6, 2],
-    ["Combined Locks", "54113", 44.266, -88.313,  3, 2],
+    ["Appleton", "54911", 44.272, -88.385, 16, 3],
+    ["Appleton", "54913", 44.325, -88.420, 10, 3],
+    ["Appleton", "54915", 44.245, -88.365, 10, 3],
+    ["Appleton", "54914", 44.268, -88.455, 14, 0],
+    ["Greenville", "54942", 44.295, -88.537, 8, 0],
+    ["Neenah", "54956", 44.185, -88.463, 12, 1],
+    ["Menasha", "54952", 44.202, -88.445, 8, 1],
+    ["Fox Crossing", "54956", 44.225, -88.505, 6, 1],
+    ["Kaukauna", "54130", 44.278, -88.272, 9, 2],
+    ["Little Chute", "54140", 44.280, -88.318, 7, 2],
+    ["Kimberly", "54136", 44.272, -88.339, 6, 2],
+    ["Combined Locks", "54113", 44.266, -88.313, 3, 2],
 ];
 $area_weight_total = 0;
 foreach ($areas as $area) {
@@ -187,7 +184,7 @@ foreach ($areas as $area) {
 }
 
 $customers = [];
-$properties = [];       // details for each property
+$properties = []; // details for each property
 $property_services = [];
 
 for ($id = 1; $id <= PROPERTY_COUNT; $id++) {
@@ -288,22 +285,21 @@ for ($id = 1; $id <= PROPERTY_COUNT; $id++) {
         "heavy_woods" => $woods, "heavy_landscaping" => $landscaping, "near_water" => $water,
         "notes" => implode(". ", $notes) ?: null,
         "services" => $services, "truck" => $truck, "boxes" => $boxes,
-        "spray_factor" => normal(1.0, 0.05),   // each property is a little different
-        "woods_extra"  => rand_float(3, 6),    // extra gallons for its woods
-        "ant_gallons"  => rand_float(1.5, 4),  // size of its ant problem
+        "spray_factor" => normal(1.0, 0.05), // each property is a little different
+        "woods_extra" => rand_float(3, 6), // extra gallons for its woods
+        "ant_gallons" => rand_float(1.5, 4), // size of its ant problem
         "int_ant_gallons" => rand_float(0.8, 2),
     ];
 
     foreach ($services as $type) {
-        $auto = ($types[$type][1] !== null && chance(90)) ? 1 : 0;   // most opt in to auto reschedule
+        $auto = ($types[$type][1] !== null && chance(90)) ? 1 : 0; // most opt in to auto reschedule
         $property_services[] = [$id, $type, $auto];
     }
 }
 
-
 // When each service is due at each property
 
-$due = [];   // date, property, and type
+$due = []; // date, property, and type
 
 function add_due(&$due, $property_id, $type, $date) {
     if ($date >= START_DATE && $date <= END_DATE) {
@@ -373,7 +369,7 @@ function compare_due($a, $b) {
     return 0;
 }
 usort($due, "compare_due");
-$visits = [];   // target date, property, and services
+$visits = []; // target date, property, and services
 foreach ($due as $item) {
     $date = $item[0];
     $pid = $item[1];
@@ -383,7 +379,7 @@ foreach ($due as $item) {
         && $date <= add_days($visits[$last]["target"], 6)
         && !in_array($type, $visits[$last]["types"])) {
         $visits[$last]["types"][] = $type;
-        $visits[$last]["target"] = $date;   // later date so nothing starts early
+        $visits[$last]["target"] = $date; // later date so nothing starts early
     } else {
         $visits[] = ["target" => $date, "property_id" => $pid, "types" => [$type]];
     }
@@ -397,18 +393,17 @@ function compare_target($a, $b) {
 }
 usort($visits, "compare_target");
 
-
 // Visit length and spray amounts
 
 // Minutes on site for one service
 function service_minutes($type, $p, $first_mice_visit) {
     switch ($type) {
-        case MOSQUITO:   return min(45, 16 + 9 * $p["lot_acres"]) + rand_float(0, 4);
+        case MOSQUITO: return min(45, 16 + 9 * $p["lot_acres"]) + rand_float(0, 4);
         case EXT_SPIDER: return 12 + min(3, $p["house_sqft"] / 2000) + rand_float(0, 1);
-        case WASP:       return 6 + rand_float(0, 3);
-        case EXT_ANT:    return 8 + rand_float(0, 4);
+        case WASP: return 6 + rand_float(0, 3);
+        case EXT_ANT: return 8 + rand_float(0, 4);
         case INT_SPIDER: return 9 + rand_float(0, 4);
-        case INT_ANT:    return 7 + rand_float(0, 3);
+        case INT_ANT: return 7 + rand_float(0, 3);
         case MICE:
             if ($first_mice_visit) {
                 return 18 + rand_float(0, 4);
@@ -463,7 +458,7 @@ function target_gallons($type, $p, $wind) {
         return $p["ant_gallons"];
     }
     if ($type === INT_SPIDER) {
-        return 0.7 + $sqft / 6000;   // bigger house takes a bit more
+        return 0.7 + $sqft / 6000; // bigger house takes a bit more
     }
     if ($type === INT_ANT) {
         return $p["int_ant_gallons"];
@@ -479,26 +474,25 @@ function can_do($type, $day_weather, $wind) {
         return false;
     }
     if ($type === MOSQUITO && $wind >= 16) {
-        return false;   // too much drift
+        return false; // too much drift
     }
     if (($type === EXT_SPIDER || $type === WASP) && $wind >= 18) {
-        return false;   // cannot reach the peaks
+        return false; // cannot reach the peaks
     }
     return true;
 }
 
-
 // Run the schedule day by day
 // Monday through Thursday, Friday only to catch up
 
-$jobs = [];              // rows for the jobs table
+$jobs = []; // rows for the jobs table
 $job_services = [];
 $service_products = [];
-$history = [];           // past gallons and wind for expected amounts
-$mice_visits_done = [];  // mice visits per property
+$history = []; // past gallons and wind for expected amounts
+$mice_visits_done = []; // mice visits per property
 $backlog = array_fill(0, count($trucks), []);
 $next_visit = 0;
-$days_late = [];         // days late for each visit
+$days_late = []; // days late for each visit
 $job_id = 0; $js_id = 0;
 
 for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
@@ -508,7 +502,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
         $backlog[$properties[$v["property_id"]]["truck"]][] = $v;
     }
 
-    $weekday = intval(date("N", strtotime($day)));   // 1 is Monday
+    $weekday = intval(date("N", strtotime($day))); // 1 is Monday
     if ($weekday >= 6) {
         continue;
     }
@@ -542,7 +536,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
         // Pick today's stops, oldest first, while they fit
         $minutes_left = 8.5 * 60;
         if ($w["conditions"] === "Light rain") {
-            $minutes_left -= 75;   // wait an hour after rain
+            $minutes_left -= 75; // wait an hour after rain
         }
         $todays = [];
         $keep = [];
@@ -644,7 +638,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
 
                 $target = target_gallons($type, $p, $wind);
                 if ($type === INT_ANT && !chance(35)) {
-                    $target = null;   // usually just traps
+                    $target = null; // usually just traps
                 }
 
                 if ($target !== null) {
@@ -684,7 +678,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
                 if (in_array($type, [MOSQUITO, EXT_SPIDER, WASP, INT_SPIDER])) {
                     $service_products[] = [$js_id, DEMAND, round($gallons * 0.8, 2)];
                     if ($type === MOSQUITO && ($p["heavy_woods"] || $p["near_water"])) {
-                        $service_products[] = [$js_id, BIFEN, round($gallons * 1.0, 2)];   // quick knockdown
+                        $service_products[] = [$js_id, BIFEN, round($gallons * 1.0, 2)]; // quick knockdown
                     }
                 } elseif ($type === EXT_ANT) {
                     $service_products[] = [$js_id, TALSTAR, round($gallons * 1.0, 2)];
@@ -714,13 +708,12 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
     }
 }
 
-
 // Write the SQL
 
 // Insert in batches so the import is quick
 function insert_rows($table, $columns, $rows) {
     foreach (array_chunk($rows, 400) as $chunk) {
-        echo "INSERT INTO $table (" . implode(", ", $columns) . ") VALUES\n";
+        echo "INSERT INTO `$table` (`" . implode("`, `", $columns) . "`) VALUES\n";
         $lines = [];
         foreach ($chunk as $row) {
             $values = [];

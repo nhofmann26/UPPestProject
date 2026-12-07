@@ -122,7 +122,6 @@ function amount_flag($actual, $expected, $rec) {
     return "ok";
 }
 
-
 // Database versions used by the app
 
 // Recommended amount row for a service at a property
@@ -148,7 +147,7 @@ function check_service_amount($conn, $job, $type_id, $actual_gallons) {
 
     $rec = find_recommended($conn, $type, $property);
     if (!$rec) {
-        return ["expected" => null, "flag" => null];   // bait services are not judged in gallons
+        return ["expected" => null, "flag" => null]; // bait services are not judged in gallons
     }
 
     // This property's last 3 visits
@@ -157,15 +156,15 @@ function check_service_amount($conn, $job, $type_id, $actual_gallons) {
         FROM job_services js
         JOIN jobs j ON j.job_id = js.job_id
         WHERE j.property_id = ? AND js.type_id = ? AND j.status = 'completed'
-          AND js.gallons_applied IS NOT NULL
-          AND j.job_id <> ? AND j.scheduled_date <= ?
+            AND js.gallons_applied IS NOT NULL
+            AND j.job_id <> ? AND j.scheduled_date <= ?
         ORDER BY j.scheduled_date DESC, j.job_id DESC
         LIMIT 3
     ");
     $stmt->bind_param("iiis", $job["property_id"], $type_id, $job["job_id"], $job["scheduled_date"]);
     $stmt->execute();
     $history = [];
-    foreach (array_reverse($stmt->get_result()->fetch_all(MYSQLI_ASSOC)) as $row) {   // oldest first
+    foreach (array_reverse($stmt->get_result()->fetch_all(MYSQLI_ASSOC)) as $row) { // oldest first
         $history[] = [floatval($row["gallons_applied"]), $row["wind_mph"] === null ? null : floatval($row["wind_mph"])];
     }
 

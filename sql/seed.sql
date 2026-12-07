@@ -5,7 +5,7 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 
-INSERT INTO employees (employee_id, first_name, last_name, email, password_hash, role, certification_number) VALUES
+INSERT INTO `employees` (`employee_id`, `first_name`, `last_name`, `email`, `password_hash`, `role`, `certification_number`) VALUES
 (1, 'Dana', 'Krueger', 'manager@pestapp.test', '$2y$10$.mShFk1nh7LXHZgM44jUcePHuochys6s4Zk1bKav3q1iVWEEbJNam', 'manager', 'CERT-10001'),
 (2, 'Tyler', 'Schmidt', 'tyler@pestapp.test', '$2y$10$.mShFk1nh7LXHZgM44jUcePHuochys6s4Zk1bKav3q1iVWEEbJNam', 'applicator', 'CERT-20417'),
 (3, 'Emma', 'Reinke', 'emma@pestapp.test', '$2y$10$.mShFk1nh7LXHZgM44jUcePHuochys6s4Zk1bKav3q1iVWEEbJNam', 'applicator', 'CERT-20871'),
@@ -13,14 +13,14 @@ INSERT INTO employees (employee_id, first_name, last_name, email, password_hash,
 (5, 'Jake', 'Vang', 'jake@pestapp.test', '$2y$10$.mShFk1nh7LXHZgM44jUcePHuochys6s4Zk1bKav3q1iVWEEbJNam', 'applicator', 'CERT-20533'),
 (6, 'Luis', 'Ortega', 'luis@pestapp.test', '$2y$10$.mShFk1nh7LXHZgM44jUcePHuochys6s4Zk1bKav3q1iVWEEbJNam', 'applicator', 'CERT-21362');
 
-INSERT INTO products (product_id, name, unit, mix_rate, quantity_on_hand, reorder_level) VALUES
+INSERT INTO `products` (`product_id`, `name`, `unit`, `mix_rate`, `quantity_on_hand`, `reorder_level`) VALUES
 (1, 'Demand CS', 'oz', 0.8, 1280, 256),
 (2, 'Bifen I/T', 'oz', 1, 640, 128),
 (3, 'Talstar P', 'oz', 1, 320, 64),
 (4, 'Rodent Bait Block', 'block', NULL, 900, 200),
 (5, 'Ant Bait Trap', 'trap', NULL, 140, 150);
 
-INSERT INTO treatment_types (type_id, name, interval_days, size_basis, outdoor, default_product_id) VALUES
+INSERT INTO `treatment_types` (`type_id`, `name`, `interval_days`, `size_basis`, `outdoor`, `default_product_id`) VALUES
 (1, 'Mosquito & Tick', 26, 'lot', 1, 1),
 (2, 'Exterior Spider', 49, 'house', 1, 1),
 (3, 'Wasp', 49, 'house', 1, 1),
@@ -29,7 +29,7 @@ INSERT INTO treatment_types (type_id, name, interval_days, size_basis, outdoor, 
 (6, 'Interior Ant', NULL, 'none', 0, 5),
 (7, 'Mice', 60, 'none', 0, 4);
 
-INSERT INTO recommended_amounts (type_id, size_class, min_amount, max_amount, warn_gallons, warn_percent) VALUES
+INSERT INTO `recommended_amounts` (`type_id`, `size_class`, `min_amount`, `max_amount`, `warn_gallons`, `warn_percent`) VALUES
 (1, 'small', 2, 4, 2, NULL),
 (1, 'medium', 8, 12, 3, NULL),
 (1, 'medium_large', 12, 16, 3, NULL),
@@ -44,7 +44,7 @@ INSERT INTO recommended_amounts (type_id, size_class, min_amount, max_amount, wa
 (5, 'any', 1, 2, NULL, 40),
 (6, 'any', 1, 2, NULL, 40);
 
-INSERT INTO customers (customer_id, first_name, last_name, phone, email) VALUES
+INSERT INTO `customers` (`customer_id`, `first_name`, `last_name`, `phone`, `email`) VALUES
 (1, 'Lisa', 'Schmitz', '920-555-0001', 'lschmitz1@example.com'),
 (2, 'Dave', 'Jansen', '920-555-0002', NULL),
 (3, 'Mike', 'Bauer', '920-555-0003', 'mbauer3@example.com'),
@@ -446,7 +446,7 @@ INSERT INTO customers (customer_id, first_name, last_name, phone, email) VALUES
 (399, 'Holly', 'Schultz', '920-555-0399', NULL),
 (400, 'Holly', 'Jansen', '920-555-0400', 'hjansen400@example.com');
 
-INSERT INTO customers (customer_id, first_name, last_name, phone, email) VALUES
+INSERT INTO `customers` (`customer_id`, `first_name`, `last_name`, `phone`, `email`) VALUES
 (401, 'Heather', 'Van Dyke', '920-555-0401', NULL),
 (402, 'Kristin', 'Wolf', '920-555-0402', 'kwolf402@example.com'),
 (403, 'Mark', 'Hoffman', '920-555-0403', 'mhoffman403@example.com'),
@@ -805,7 +805,7 @@ INSERT INTO customers (customer_id, first_name, last_name, phone, email) VALUES
 (756, 'Mike', 'Lor', '920-555-0756', 'mlor756@example.com'),
 (757, 'Kelly', 'Hermann', '920-555-0757', 'khermann757@example.com');
 
-INSERT INTO properties (property_id, customer_id, address, city, state, zip, lot_acres, house_sqft, heavy_woods, heavy_landscaping, near_water, latitude, longitude, notes) VALUES
+INSERT INTO `properties` (`property_id`, `customer_id`, `address`, `city`, `state`, `zip`, `lot_acres`, `house_sqft`, `heavy_woods`, `heavy_landscaping`, `near_water`, `latitude`, `longitude`, `notes`) VALUES
 (1, 1, '1682 Cedar Hollow Ln', 'Kaukauna', 'WI', '54130', 0.4, 3050, 0, 0, 0, 44.256948, -88.275108, NULL),
 (2, 2, '4798 Maple Ridge Dr', 'Greenville', 'WI', '54942', 2.24, 5850, 1, 1, 0, 44.319401, -88.524871, NULL),
 (3, 3, '2443 Apple Orchard Ln', 'Appleton', 'WI', '54911', 0.34, 2800, 0, 0, 0, 44.267758, -88.39369, NULL),
@@ -1207,7 +1207,7 @@ INSERT INTO properties (property_id, customer_id, address, city, state, zip, lot
 (399, 385, '1088 Riverbend Ct', 'Neenah', 'WI', '54956', 0.7, 3400, 0, 0, 1, 44.191268, -88.465201, NULL),
 (400, 386, '3741 Willow Creek Rd', 'Greenville', 'WI', '54942', 0.71, 4050, 0, 0, 0, 44.270353, -88.538819, '4 bait boxes (one per side)');
 
-INSERT INTO properties (property_id, customer_id, address, city, state, zip, lot_acres, house_sqft, heavy_woods, heavy_landscaping, near_water, latitude, longitude, notes) VALUES
+INSERT INTO `properties` (`property_id`, `customer_id`, `address`, `city`, `state`, `zip`, `lot_acres`, `house_sqft`, `heavy_woods`, `heavy_landscaping`, `near_water`, `latitude`, `longitude`, `notes`) VALUES
 (401, 387, '3208 Stone Ridge Ct', 'Appleton', 'WI', '54914', 1.9, 4000, 0, 0, 0, 44.260759, -88.471015, NULL),
 (402, 388, '3092 Elm Park Ave', 'Greenville', 'WI', '54942', 1.15, 3200, 0, 0, 0, 44.303975, -88.543802, '4 bait boxes (one per side)'),
 (403, 389, '3107 Prairie View Rd', 'Menasha', 'WI', '54952', 1.23, 3250, 1, 0, 0, 44.181715, -88.465681, 'Avoid vegetable garden'),
@@ -1589,7 +1589,7 @@ INSERT INTO properties (property_id, customer_id, address, city, state, zip, lot
 (779, 756, '3590 Taft Ave', 'Appleton', 'WI', '54915', 0.31, 3000, 0, 0, 0, 44.2685, -88.337962, '5 bait boxes (one per side + one by the garage)'),
 (780, 757, '2172 Taft Ave', 'Kaukauna', 'WI', '54130', 0.46, 2650, 0, 0, 0, 44.259048, -88.305583, NULL);
 
-INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
+INSERT INTO `property_services` (`property_id`, `type_id`, `auto_reschedule`) VALUES
 (1, 1, 1),
 (2, 1, 1),
 (3, 1, 0),
@@ -1991,7 +1991,7 @@ INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
 (144, 6, 0),
 (144, 7, 1);
 
-INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
+INSERT INTO `property_services` (`property_id`, `type_id`, `auto_reschedule`) VALUES
 (145, 1, 1),
 (145, 6, 0),
 (145, 7, 1),
@@ -2393,7 +2393,7 @@ INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
 (263, 2, 1),
 (263, 3, 1);
 
-INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
+INSERT INTO `property_services` (`property_id`, `type_id`, `auto_reschedule`) VALUES
 (264, 2, 1),
 (265, 4, 0),
 (266, 1, 1),
@@ -2795,7 +2795,7 @@ INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
 (378, 3, 1),
 (378, 4, 0);
 
-INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
+INSERT INTO `property_services` (`property_id`, `type_id`, `auto_reschedule`) VALUES
 (378, 5, 1),
 (378, 6, 0),
 (378, 7, 1),
@@ -3197,7 +3197,7 @@ INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
 (503, 3, 1),
 (503, 4, 0);
 
-INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
+INSERT INTO `property_services` (`property_id`, `type_id`, `auto_reschedule`) VALUES
 (503, 5, 1),
 (503, 6, 0),
 (503, 7, 1),
@@ -3599,7 +3599,7 @@ INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
 (626, 7, 1),
 (627, 2, 1);
 
-INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
+INSERT INTO `property_services` (`property_id`, `type_id`, `auto_reschedule`) VALUES
 (627, 4, 0),
 (628, 1, 0),
 (628, 2, 1),
@@ -4001,7 +4001,7 @@ INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
 (753, 1, 1),
 (753, 2, 1);
 
-INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
+INSERT INTO `property_services` (`property_id`, `type_id`, `auto_reschedule`) VALUES
 (753, 3, 1),
 (753, 4, 0),
 (753, 5, 1),
@@ -4077,7 +4077,7 @@ INSERT INTO property_services (property_id, type_id, auto_reschedule) VALUES
 (779, 7, 1),
 (780, 1, 1);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (1, 625, 2, NULL, '2025-04-01', 1, 'completed', '2025-04-01 07:57:33', '2025-04-01 08:17:43', 62, 3, 'Cloudy', NULL),
 (2, 669, 3, NULL, '2025-04-01', 1, 'completed', '2025-04-01 08:00:13', '2025-04-01 08:12:11', 60, 8, 'Cloudy', NULL),
 (3, 492, 3, NULL, '2025-04-01', 2, 'completed', '2025-04-01 08:18:18', '2025-04-01 08:39:00', 61, 8, 'Cloudy', NULL),
@@ -4479,7 +4479,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (399, 756, 3, NULL, '2025-05-06', 2, 'completed', '2025-05-06 08:17:46', '2025-05-06 08:26:26', 57, 5, 'Cloudy', NULL),
 (400, 583, 3, NULL, '2025-05-06', 3, 'completed', '2025-05-06 08:34:24', '2025-05-06 08:54:04', 54, 4, 'Cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (401, 287, 3, NULL, '2025-05-06', 4, 'completed', '2025-05-06 09:00:59', '2025-05-06 09:18:23', 57, 2, 'Cloudy', NULL),
 (402, 177, 3, NULL, '2025-05-06', 5, 'completed', '2025-05-06 09:23:03', '2025-05-06 09:32:40', 55, 4, 'Cloudy', NULL),
 (403, 323, 3, NULL, '2025-05-06', 6, 'completed', '2025-05-06 09:39:18', '2025-05-06 09:49:30', 56, 2, 'Cloudy', NULL),
@@ -4881,7 +4881,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (799, 260, 4, NULL, '2025-05-21', 3, 'completed', '2025-05-21 09:48:35', '2025-05-21 10:22:23', 61, 2, 'Partly cloudy', NULL),
 (800, 676, 4, NULL, '2025-05-21', 4, 'completed', '2025-05-21 10:32:13', '2025-05-21 10:54:52', 60, 0, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (801, 360, 4, NULL, '2025-05-21', 5, 'completed', '2025-05-21 11:02:06', '2025-05-21 11:16:55', 63, 2, 'Partly cloudy', NULL),
 (802, 623, 4, NULL, '2025-05-21', 6, 'completed', '2025-05-21 11:23:55', '2025-05-21 11:33:33', 60, 0, 'Partly cloudy', NULL),
 (803, 257, 4, NULL, '2025-05-21', 7, 'completed', '2025-05-21 11:41:10', '2025-05-21 12:03:18', 61, 0, 'Partly cloudy', NULL),
@@ -5283,7 +5283,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (1199, 125, 5, 6, '2025-06-03', 4, 'completed', '2025-06-03 08:56:14', '2025-06-03 09:12:09', 60, 4, 'Cloudy', NULL),
 (1200, 395, 5, 6, '2025-06-03', 5, 'completed', '2025-06-03 09:18:58', '2025-06-03 09:37:05', 60, 4, 'Cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (1201, 225, 5, 6, '2025-06-03', 6, 'completed', '2025-06-03 09:40:41', '2025-06-03 10:01:23', 61, 3, 'Cloudy', NULL),
 (1202, 641, 5, 6, '2025-06-03', 7, 'completed', '2025-06-03 10:05:48', '2025-06-03 10:19:41', 60, 3, 'Cloudy', 'Sprayed near water - kept spray off the water'),
 (1203, 266, 5, 6, '2025-06-03', 8, 'completed', '2025-06-03 10:23:31', '2025-06-03 10:41:27', 59, 5, 'Cloudy', NULL),
@@ -5685,7 +5685,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (1599, 406, 5, 6, '2025-06-13', 3, 'completed', '2025-06-13 08:29:01', '2025-06-13 08:41:22', 68, 2, 'Cloudy', NULL),
 (1600, 424, 5, 6, '2025-06-13', 4, 'completed', '2025-06-13 08:45:35', '2025-06-13 09:09:44', 67, 4, 'Cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (1601, 442, 5, 6, '2025-06-13', 5, 'completed', '2025-06-13 09:16:44', '2025-06-13 09:35:23', 69, 9, 'Cloudy', NULL),
 (1602, 405, 5, 6, '2025-06-13', 6, 'completed', '2025-06-13 09:39:00', '2025-06-13 09:52:18', 70, 3, 'Cloudy', NULL),
 (1603, 316, 5, 6, '2025-06-13', 7, 'completed', '2025-06-13 09:55:31', '2025-06-13 10:11:46', 66, 5, 'Cloudy', NULL),
@@ -6087,7 +6087,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (1999, 67, 3, NULL, '2025-06-27', 3, 'completed', '2025-06-27 09:23:11', '2025-06-27 10:00:07', 74, 15, 'Sunny', NULL),
 (2000, 43, 3, NULL, '2025-06-27', 4, 'completed', '2025-06-27 10:06:23', '2025-06-27 10:52:39', 73, 12, 'Sunny', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (2001, 119, 3, NULL, '2025-06-27', 5, 'completed', '2025-06-27 11:01:46', '2025-06-27 11:09:47', 73, 10, 'Sunny', NULL),
 (2002, 762, 4, NULL, '2025-06-27', 1, 'completed', '2025-06-27 07:38:04', '2025-06-27 07:58:50', 76, 13, 'Sunny', NULL),
 (2003, 370, 4, NULL, '2025-06-27', 2, 'completed', '2025-06-27 08:04:21', '2025-06-27 08:26:46', 74, 14, 'Sunny', NULL),
@@ -6489,7 +6489,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (2399, 220, 5, 6, '2025-07-09', 7, 'completed', '2025-07-09 10:55:52', '2025-07-09 11:09:31', 65, 2, 'Partly cloudy', NULL),
 (2400, 3, 5, 6, '2025-07-09', 8, 'completed', '2025-07-09 11:13:48', '2025-07-09 11:39:45', 65, 2, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (2401, 170, 5, 6, '2025-07-09', 9, 'completed', '2025-07-09 11:44:08', '2025-07-09 12:00:49', 69, 2, 'Partly cloudy', NULL),
 (2402, 536, 5, 6, '2025-07-09', 10, 'completed', '2025-07-09 12:06:23', '2025-07-09 12:17:43', 67, 2, 'Partly cloudy', NULL),
 (2403, 417, 5, 6, '2025-07-09', 11, 'completed', '2025-07-09 12:22:17', '2025-07-09 12:39:35', 69, 4, 'Partly cloudy', NULL),
@@ -6891,7 +6891,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (2799, 554, 4, NULL, '2025-07-21', 11, 'completed', '2025-07-21 11:50:05', '2025-07-21 12:02:50', 69, 10, 'Cloudy (after rain)', NULL),
 (2800, 226, 4, NULL, '2025-07-21', 12, 'completed', '2025-07-21 12:09:20', '2025-07-21 12:34:54', 69, 11, 'Cloudy (after rain)', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (2801, 197, 4, NULL, '2025-07-21', 13, 'completed', '2025-07-21 12:41:34', '2025-07-21 13:05:04', 70, 14, 'Cloudy (after rain)', NULL),
 (2802, 272, 4, NULL, '2025-07-21', 14, 'completed', '2025-07-21 13:12:09', '2025-07-21 13:38:06', 69, 12, 'Cloudy (after rain)', NULL),
 (2803, 529, 5, 6, '2025-07-21', 1, 'completed', '2025-07-21 07:42:19', '2025-07-21 07:56:38', 71, 8, 'Cloudy (after rain)', NULL),
@@ -7293,7 +7293,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (3199, 472, 3, NULL, '2025-07-31', 7, 'completed', '2025-07-31 11:14:53', '2025-07-31 11:41:30', 85, 6, 'Partly cloudy', NULL),
 (3200, 252, 3, NULL, '2025-07-31', 8, 'completed', '2025-07-31 11:47:04', '2025-07-31 12:04:30', 84, 7, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (3201, 675, 3, NULL, '2025-07-31', 9, 'completed', '2025-07-31 12:08:56', '2025-07-31 12:32:14', 85, 8, 'Partly cloudy', 'Sprayed near water - kept spray off the water'),
 (3202, 238, 3, NULL, '2025-07-31', 10, 'completed', '2025-07-31 12:36:38', '2025-07-31 12:56:16', 86, 6, 'Partly cloudy', NULL),
 (3203, 630, 3, NULL, '2025-07-31', 11, 'completed', '2025-07-31 13:02:40', '2025-07-31 13:28:52', 83, 9, 'Partly cloudy', NULL),
@@ -7695,7 +7695,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (3599, 127, 2, NULL, '2025-08-14', 6, 'completed', '2025-08-14 11:04:24', '2025-08-14 11:38:56', 70, 4, 'Cloudy', NULL),
 (3600, 679, 2, NULL, '2025-08-14', 7, 'completed', '2025-08-14 11:43:58', '2025-08-14 12:04:55', 71, 9, 'Cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (3601, 147, 2, NULL, '2025-08-14', 8, 'completed', '2025-08-14 12:16:04', '2025-08-14 12:35:37', 70, 7, 'Cloudy', 'Sprayed near water - kept spray off the water'),
 (3602, 216, 2, NULL, '2025-08-14', 9, 'completed', '2025-08-14 12:42:16', '2025-08-14 13:09:08', 69, 5, 'Cloudy', NULL),
 (3603, 347, 3, NULL, '2025-08-14', 1, 'completed', '2025-08-14 07:53:22', '2025-08-14 08:25:45', 70, 5, 'Cloudy', NULL),
@@ -8097,7 +8097,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (3999, 473, 4, NULL, '2025-08-25', 7, 'completed', '2025-08-25 10:42:39', '2025-08-25 11:37:53', 81, 9, 'Sunny', NULL),
 (4000, 665, 4, NULL, '2025-08-25', 8, 'completed', '2025-08-25 11:45:23', '2025-08-25 12:12:48', 78, 4, 'Sunny', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (4001, 744, 4, NULL, '2025-08-25', 9, 'completed', '2025-08-25 12:20:01', '2025-08-25 12:52:52', 78, 2, 'Sunny', 'Sprayed near water - kept spray off the water'),
 (4002, 560, 4, NULL, '2025-08-25', 10, 'completed', '2025-08-25 12:57:58', '2025-08-25 13:26:06', 78, 4, 'Sunny', NULL),
 (4003, 392, 5, 6, '2025-08-25', 1, 'completed', '2025-08-25 07:44:09', '2025-08-25 08:00:41', 78, 7, 'Sunny', NULL),
@@ -8499,7 +8499,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (4399, 262, 4, NULL, '2025-10-03', 1, 'completed', '2025-10-03 07:37:50', '2025-10-03 07:50:37', 50, 3, 'Partly cloudy', NULL),
 (4400, 437, 4, NULL, '2025-10-03', 2, 'completed', '2025-10-03 08:02:35', '2025-10-03 08:12:32', 53, 2, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (4401, 182, 5, 6, '2025-10-03', 1, 'completed', '2025-10-03 07:46:11', '2025-10-03 07:53:06', 53, 4, 'Partly cloudy', NULL),
 (4402, 242, 5, 6, '2025-10-03', 2, 'completed', '2025-10-03 08:01:44', '2025-10-03 08:08:00', 49, 4, 'Partly cloudy', NULL),
 (4403, 293, 5, 6, '2025-10-03', 3, 'completed', '2025-10-03 08:21:27', '2025-10-03 08:27:15', 51, 3, 'Partly cloudy', NULL),
@@ -8901,7 +8901,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (4799, 413, 5, 6, '2025-11-17', 11, 'completed', '2025-11-17 10:09:15', '2025-11-17 10:15:24', 34, 11, 'Indoors', NULL),
 (4800, 657, 5, 6, '2025-11-17', 12, 'completed', '2025-11-17 10:21:41', '2025-11-17 10:28:45', 32, 6, 'Indoors', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (4801, 585, 5, 6, '2025-11-17', 13, 'completed', '2025-11-17 10:32:51', '2025-11-17 10:39:24', 31, 15, 'Indoors', NULL),
 (4802, 402, 2, NULL, '2025-11-18', 1, 'completed', '2025-11-18 08:08:15', '2025-11-18 08:19:49', 42, 8, 'Cloudy (after rain)', NULL),
 (4803, 183, 3, NULL, '2025-11-18', 1, 'completed', '2025-11-18 07:55:18', '2025-11-18 08:06:49', 44, 7, 'Cloudy (after rain)', NULL),
@@ -9303,7 +9303,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (5199, 655, 4, NULL, '2026-01-02', 6, 'completed', '2026-01-02 09:04:36', '2026-01-02 09:15:03', 13, 7, 'Sunny', NULL),
 (5200, 354, 4, NULL, '2026-01-02', 7, 'completed', '2026-01-02 09:21:12', '2026-01-02 09:32:51', 12, 6, 'Sunny', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (5201, 284, 4, NULL, '2026-01-02', 8, 'completed', '2026-01-02 09:37:58', '2026-01-02 09:48:10', 12, 3, 'Sunny', NULL),
 (5202, 325, 5, 6, '2026-01-02', 1, 'completed', '2026-01-02 07:43:37', '2026-01-02 07:49:38', 15, 6, 'Sunny', NULL),
 (5203, 46, 5, 6, '2026-01-02', 2, 'completed', '2026-01-02 07:53:20', '2026-01-02 08:01:00', 15, 5, 'Sunny', NULL),
@@ -9705,7 +9705,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (5599, 269, 3, NULL, '2026-02-17', 2, 'completed', '2026-02-17 08:18:25', '2026-02-17 08:27:42', 18, 12, 'Partly cloudy', NULL),
 (5600, 312, 3, NULL, '2026-02-17', 3, 'completed', '2026-02-17 08:34:51', '2026-02-17 08:45:38', 20, 13, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (5601, 28, 4, NULL, '2026-02-17', 1, 'completed', '2026-02-17 07:37:20', '2026-02-17 07:59:46', 19, 13, 'Partly cloudy', NULL),
 (5602, 144, 4, NULL, '2026-02-17', 2, 'completed', '2026-02-17 08:10:24', '2026-02-17 08:21:26', 22, 11, 'Partly cloudy', NULL),
 (5603, 654, 4, NULL, '2026-02-17', 3, 'completed', '2026-02-17 08:26:44', '2026-02-17 08:38:10', 20, 10, 'Partly cloudy', NULL),
@@ -10107,7 +10107,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (5999, 191, 3, NULL, '2026-04-06', 2, 'completed', '2026-04-06 08:12:00', '2026-04-06 08:24:56', 54, 17, 'Sunny', NULL),
 (6000, 470, 3, NULL, '2026-04-06', 3, 'completed', '2026-04-06 08:29:34', '2026-04-06 08:38:56', 53, 12, 'Sunny', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (6001, 669, 3, NULL, '2026-04-06', 4, 'completed', '2026-04-06 08:43:40', '2026-04-06 08:53:09', 53, 15, 'Sunny', NULL),
 (6002, 644, 3, NULL, '2026-04-06', 5, 'completed', '2026-04-06 08:59:07', '2026-04-06 09:09:25', 53, 15, 'Sunny', NULL),
 (6003, 367, 3, NULL, '2026-04-06', 6, 'completed', '2026-04-06 09:15:26', '2026-04-06 09:25:27', 50, 12, 'Sunny', NULL),
@@ -10509,7 +10509,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (6399, 769, 4, NULL, '2026-05-08', 1, 'completed', '2026-05-08 07:34:43', '2026-05-08 08:04:08', 74, 6, 'Cloudy (after rain)', NULL),
 (6400, 734, 4, NULL, '2026-05-08', 2, 'completed', '2026-05-08 08:12:33', '2026-05-08 08:22:32', 75, 1, 'Cloudy (after rain)', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (6401, 434, 4, NULL, '2026-05-08', 3, 'completed', '2026-05-08 08:28:49', '2026-05-08 09:01:26', 72, 9, 'Cloudy (after rain)', NULL),
 (6402, 655, 4, NULL, '2026-05-08', 4, 'completed', '2026-05-08 09:10:19', '2026-05-08 10:04:45', 75, 5, 'Cloudy (after rain)', NULL),
 (6403, 262, 4, NULL, '2026-05-08', 5, 'completed', '2026-05-08 10:10:16', '2026-05-08 11:04:51', 72, 4, 'Cloudy (after rain)', NULL),
@@ -10911,7 +10911,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (6799, 59, 3, NULL, '2026-05-26', 6, 'completed', '2026-05-26 10:23:15', '2026-05-26 10:44:10', 66, 6, 'Sunny', NULL),
 (6800, 418, 3, NULL, '2026-05-26', 7, 'completed', '2026-05-26 10:50:33', '2026-05-26 11:23:11', 66, 9, 'Sunny', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (6801, 407, 3, NULL, '2026-05-26', 8, 'completed', '2026-05-26 11:31:50', '2026-05-26 11:52:41', 66, 11, 'Sunny', NULL),
 (6802, 217, 3, NULL, '2026-05-26', 9, 'completed', '2026-05-26 11:56:47', '2026-05-26 12:10:54', 68, 6, 'Sunny', NULL),
 (6803, 692, 3, NULL, '2026-05-26', 10, 'completed', '2026-05-26 12:15:44', '2026-05-26 12:38:02', 67, 7, 'Sunny', NULL),
@@ -11313,7 +11313,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (7199, 67, 3, NULL, '2026-06-05', 7, 'completed', '2026-06-05 11:36:23', '2026-06-05 12:25:24', 72, 6, 'Cloudy', NULL),
 (7200, 270, 3, NULL, '2026-06-05', 8, 'completed', '2026-06-05 12:33:40', '2026-06-05 13:02:40', 71, 8, 'Cloudy', 'Sprayed near water - kept spray off the water');
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (7201, 59, 3, NULL, '2026-06-05', 9, 'completed', '2026-06-05 13:07:52', '2026-06-05 13:36:00', 73, 6, 'Cloudy', NULL),
 (7202, 30, 3, NULL, '2026-06-05', 10, 'completed', '2026-06-05 13:40:41', '2026-06-05 14:11:11', 70, 7, 'Cloudy', NULL),
 (7203, 549, 3, NULL, '2026-06-05', 11, 'completed', '2026-06-05 14:17:21', '2026-06-05 14:40:17', 73, 5, 'Cloudy', NULL),
@@ -11715,7 +11715,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (7599, 135, 5, 6, '2026-06-16', 5, 'completed', '2026-06-16 08:57:04', '2026-06-16 09:16:23', 71, 10, 'Sunny', NULL),
 (7600, 199, 5, 6, '2026-06-16', 6, 'completed', '2026-06-16 09:20:44', '2026-06-16 09:35:17', 68, 7, 'Sunny', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (7601, 536, 5, 6, '2026-06-16', 7, 'completed', '2026-06-16 09:39:27', '2026-06-16 09:46:54', 70, 10, 'Sunny', NULL),
 (7602, 544, 5, 6, '2026-06-16', 8, 'completed', '2026-06-16 09:51:24', '2026-06-16 10:02:50', 69, 12, 'Sunny', 'Sprayed near water - kept spray off the water'),
 (7603, 225, 5, 6, '2026-06-16', 9, 'completed', '2026-06-16 10:06:21', '2026-06-16 10:27:35', 68, 8, 'Sunny', NULL),
@@ -12117,7 +12117,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (7999, 51, 3, NULL, '2026-07-01', 11, 'completed', '2026-07-01 13:42:03', '2026-07-01 14:47:37', 74, 0, 'Partly cloudy', NULL),
 (8000, 547, 3, NULL, '2026-07-01', 12, 'completed', '2026-07-01 14:53:16', '2026-07-01 15:33:47', 74, 1, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (8001, 82, 4, NULL, '2026-07-01', 1, 'completed', '2026-07-01 07:34:40', '2026-07-01 07:59:16', 73, 2, 'Partly cloudy', NULL),
 (8002, 601, 4, NULL, '2026-07-01', 2, 'completed', '2026-07-01 08:03:23', '2026-07-01 08:32:07', 77, 0, 'Partly cloudy', NULL),
 (8003, 452, 4, NULL, '2026-07-01', 3, 'completed', '2026-07-01 08:37:26', '2026-07-01 09:02:46', 76, 0, 'Partly cloudy', NULL),
@@ -12519,7 +12519,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (8399, 459, 4, NULL, '2026-07-14', 3, 'completed', '2026-07-14 08:44:21', '2026-07-14 09:16:07', 81, 0, 'Partly cloudy', NULL),
 (8400, 286, 4, NULL, '2026-07-14', 4, 'completed', '2026-07-14 09:23:16', '2026-07-14 10:16:26', 82, 1, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (8401, 353, 4, NULL, '2026-07-14', 5, 'completed', '2026-07-14 10:22:13', '2026-07-14 11:05:18', 81, 5, 'Partly cloudy', NULL),
 (8402, 623, 4, NULL, '2026-07-14', 6, 'completed', '2026-07-14 11:13:28', '2026-07-14 11:23:07', 81, 4, 'Partly cloudy', NULL),
 (8403, 512, 4, NULL, '2026-07-14', 7, 'completed', '2026-07-14 11:33:12', '2026-07-14 11:55:18', 79, 2, 'Partly cloudy', NULL),
@@ -12921,7 +12921,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (8799, 315, 5, 6, '2026-07-24', 4, 'completed', '2026-07-24 08:44:58', '2026-07-24 08:59:24', 85, 9, 'Partly cloudy', NULL),
 (8800, 331, 5, 6, '2026-07-24', 5, 'completed', '2026-07-24 09:06:42', '2026-07-24 09:26:22', 84, 5, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (8801, 482, 5, 6, '2026-07-24', 6, 'completed', '2026-07-24 09:31:24', '2026-07-24 09:49:10', 83, 9, 'Partly cloudy', NULL),
 (8802, 641, 5, 6, '2026-07-24', 7, 'completed', '2026-07-24 09:55:00', '2026-07-24 10:17:02', 85, 6, 'Partly cloudy', 'Sprayed near water - kept spray off the water'),
 (8803, 98, 5, 6, '2026-07-24', 8, 'completed', '2026-07-24 10:23:17', '2026-07-24 10:38:17', 85, 11, 'Partly cloudy', NULL),
@@ -13323,7 +13323,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (9199, 293, 5, 6, '2026-08-04', 8, 'completed', '2026-08-04 10:15:53', '2026-08-04 10:21:32', 77, 5, 'Partly cloudy', NULL),
 (9200, 674, 5, 6, '2026-08-04', 9, 'completed', '2026-08-04 10:27:07', '2026-08-04 10:43:01', 79, 5, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (9201, 9, 5, 6, '2026-08-04', 10, 'completed', '2026-08-04 10:50:21', '2026-08-04 11:10:17', 78, 6, 'Partly cloudy', NULL),
 (9202, 98, 5, 6, '2026-08-04', 11, 'completed', '2026-08-04 11:29:36', '2026-08-04 11:36:18', 79, 6, 'Partly cloudy', NULL),
 (9203, 83, 5, 6, '2026-08-04', 12, 'completed', '2026-08-04 11:39:39', '2026-08-04 11:53:27', 80, 9, 'Partly cloudy', NULL),
@@ -13725,7 +13725,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (9599, 649, 4, NULL, '2026-08-17', 4, 'completed', '2026-08-17 08:58:16', '2026-08-17 09:06:59', 77, 12, 'Sunny', NULL),
 (9600, 91, 4, NULL, '2026-08-17', 5, 'completed', '2026-08-17 09:11:25', '2026-08-17 09:34:29', 75, 11, 'Sunny', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (9601, 423, 4, NULL, '2026-08-17', 6, 'completed', '2026-08-17 09:41:52', '2026-08-17 10:02:35', 78, 9, 'Sunny', NULL),
 (9602, 196, 4, NULL, '2026-08-17', 7, 'completed', '2026-08-17 10:05:53', '2026-08-17 10:28:25', 78, 14, 'Sunny', NULL),
 (9603, 303, 4, NULL, '2026-08-17', 8, 'completed', '2026-08-17 10:34:22', '2026-08-17 11:06:47', 75, 9, 'Sunny', NULL),
@@ -14127,7 +14127,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (9999, 569, 4, NULL, '2026-08-31', 4, 'completed', '2026-08-31 08:43:49', '2026-08-31 08:55:31', 70, 2, 'Indoors', NULL),
 (10000, 694, 4, NULL, '2026-08-31', 5, 'completed', '2026-08-31 09:00:59', '2026-08-31 09:21:11', 68, 2, 'Indoors', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (10001, 587, 4, NULL, '2026-08-31', 6, 'completed', '2026-08-31 09:28:39', '2026-08-31 09:49:43', 71, 5, 'Indoors', NULL),
 (10002, 638, 4, NULL, '2026-08-31', 7, 'completed', '2026-08-31 09:58:26', '2026-08-31 10:11:16', 71, 0, 'Indoors', NULL),
 (10003, 529, 5, 6, '2026-08-31', 1, 'completed', '2026-08-31 07:42:19', '2026-08-31 07:48:34', 71, 0, 'Indoors', NULL),
@@ -14529,7 +14529,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (10399, 366, 4, NULL, '2026-10-16', 2, 'completed', '2026-10-16 08:02:00', '2026-10-16 08:12:15', 51, 5, 'Cloudy', NULL),
 (10400, 566, 5, 6, '2026-10-16', 1, 'completed', '2026-10-16 07:44:14', '2026-10-16 07:51:13', 49, 8, 'Cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (10401, 475, 5, 6, '2026-10-16', 2, 'completed', '2026-10-16 07:57:46', '2026-10-16 08:03:11', 50, 8, 'Cloudy', NULL),
 (10402, 539, 5, 6, '2026-10-16', 3, 'completed', '2026-10-16 08:10:34', '2026-10-16 08:16:37', 49, 8, 'Cloudy', NULL),
 (10403, 83, 5, 6, '2026-10-16', 4, 'completed', '2026-10-16 08:33:01', '2026-10-16 08:38:30', 51, 7, 'Cloudy', NULL),
@@ -14931,7 +14931,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (10799, 475, 5, 6, '2026-11-30', 8, 'completed', '2026-11-30 09:37:57', '2026-11-30 09:45:33', 45, 16, 'Partly cloudy', NULL),
 (10800, 10, 5, 6, '2026-11-30', 9, 'completed', '2026-11-30 09:53:13', '2026-11-30 09:58:58', 48, 9, 'Partly cloudy', NULL);
 
-INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, scheduled_date, route_order, status, start_time, end_time, temperature_f, wind_mph, conditions, notes) VALUES
+INSERT INTO `jobs` (`job_id`, `property_id`, `employee_id`, `helper_employee_id`, `scheduled_date`, `route_order`, `status`, `start_time`, `end_time`, `temperature_f`, `wind_mph`, `conditions`, `notes`) VALUES
 (10801, 696, 2, NULL, '2026-12-01', 1, 'scheduled', NULL, NULL, NULL, NULL, NULL, NULL),
 (10802, 451, 3, NULL, '2026-12-01', 1, 'scheduled', NULL, NULL, NULL, NULL, NULL, NULL),
 (10803, 388, 4, NULL, '2026-12-01', 1, 'scheduled', NULL, NULL, NULL, NULL, NULL, NULL),
@@ -15209,7 +15209,7 @@ INSERT INTO jobs (job_id, property_id, employee_id, helper_employee_id, schedule
 (11075, 84, 5, 6, '2026-12-31', 2, 'scheduled', NULL, NULL, NULL, NULL, NULL, NULL),
 (11076, 557, 5, 6, '2026-12-31', 3, 'scheduled', NULL, NULL, NULL, NULL, NULL, NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (1, 1, 7, NULL, NULL, NULL, NULL),
 (2, 2, 5, 2, 1.5, 'ok', NULL),
 (3, 3, 7, NULL, NULL, NULL, NULL),
@@ -15611,7 +15611,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (399, 350, 4, 2, 3, 'ok', NULL),
 (400, 350, 2, 4.5, 4.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (401, 350, 3, 5, 4.5, 'ok', NULL),
 (402, 351, 4, 4, 3, 'ok', NULL),
 (403, 352, 4, 4, 3, 'ok', NULL),
@@ -16013,7 +16013,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (799, 539, 2, 8.5, 8, 'ok', NULL),
 (800, 539, 3, 8, 8, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (801, 539, 7, NULL, NULL, NULL, NULL),
 (802, 539, 4, 4.5, 3, 'overspray', NULL),
 (803, 540, 4, 2, 3, 'ok', NULL),
@@ -16415,7 +16415,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (1199, 683, 3, 7.5, 8, 'ok', NULL),
 (1200, 683, 5, 1.5, 1.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (1201, 684, 2, 8, 8, 'ok', NULL),
 (1202, 684, 3, 8, 8, 'ok', NULL),
 (1203, 685, 7, NULL, NULL, NULL, NULL),
@@ -16817,7 +16817,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (1599, 832, 2, 4, 3, 'ok', NULL),
 (1600, 832, 3, 4, 3, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (1601, 833, 2, 4, 3, 'ok', NULL),
 (1602, 833, 3, 2.5, 3, 'ok', NULL),
 (1603, 833, 7, NULL, NULL, NULL, NULL),
@@ -17219,7 +17219,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (1999, 1035, 1, 10, 11, 'ok', NULL),
 (2000, 1036, 1, 5, 4, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (2001, 1037, 1, 11.5, 10, 'ok', NULL),
 (2002, 1038, 1, 9, 12, 'ineffective', NULL),
 (2003, 1039, 1, 3, 3, 'ok', NULL),
@@ -17621,7 +17621,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (2399, 1369, 1, 7, 9, 'ok', NULL),
 (2400, 1370, 1, 4.5, 4.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (2401, 1371, 7, NULL, NULL, NULL, NULL),
 (2402, 1372, 1, 5.5, 4.5, 'ok', NULL),
 (2403, 1373, 1, 28, 25.5, 'ok', NULL),
@@ -18023,7 +18023,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (2799, 1717, 7, NULL, NULL, NULL, NULL),
 (2800, 1717, 5, 1.5, 1.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (2801, 1718, 2, 9.5, 10.5, 'ok', NULL),
 (2802, 1718, 3, 9, 9.5, 'ok', NULL),
 (2803, 1719, 1, 12.5, 12.5, 'ok', NULL),
@@ -18425,7 +18425,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (3199, 1984, 5, 2, 1.5, 'ok', NULL),
 (3200, 1985, 1, 8.5, 9, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (3201, 1986, 2, 4, 4, 'ok', NULL),
 (3202, 1986, 3, 4.5, 4, 'ok', NULL),
 (3203, 1986, 1, 4, 4, 'ok', NULL),
@@ -18827,7 +18827,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (3599, 2231, 1, 13, 12, 'ok', NULL),
 (3600, 2232, 1, 3.5, 3.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (3601, 2233, 1, 3, 2, 'ok', NULL),
 (3602, 2234, 7, NULL, NULL, NULL, NULL),
 (3603, 2235, 1, 24.5, 25, 'ok', NULL),
@@ -19229,7 +19229,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (3999, 2470, 1, 23.5, 25, 'ok', NULL),
 (4000, 2471, 1, 14.5, 15, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (4001, 2472, 1, 18, 17, 'ok', NULL),
 (4002, 2473, 1, 1, 2, 'ok', NULL),
 (4003, 2474, 1, 13.5, 7, 'overspray', NULL),
@@ -19631,7 +19631,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (4399, 2700, 3, 8, 9, 'ok', NULL),
 (4400, 2700, 1, 26, 26, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (4401, 2701, 1, 17, 18, 'ok', NULL),
 (4402, 2702, 5, 1.5, 1.5, 'ok', NULL),
 (4403, 2702, 2, 4, 3.5, 'ok', NULL),
@@ -20033,7 +20033,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (4799, 3002, 1, 10.5, 13.5, 'ineffective', NULL),
 (4800, 3003, 1, 4, 4.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (4801, 3004, 1, 5, 5, 'ok', NULL),
 (4802, 3005, 1, 4, 4.5, 'ok', NULL),
 (4803, 3006, 1, 3, 3, 'ok', NULL),
@@ -20435,7 +20435,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (5199, 3340, 1, 20, 21, 'ok', NULL),
 (5200, 3341, 7, NULL, NULL, NULL, NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (5201, 3342, 1, 12, 12, 'ok', NULL),
 (5202, 3342, 2, 4, 4.5, 'ok', NULL),
 (5203, 3342, 3, 4.5, 4.5, 'ok', NULL),
@@ -20837,7 +20837,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (5599, 3613, 7, NULL, NULL, NULL, NULL),
 (5600, 3614, 1, 3, 3.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (5601, 3615, 1, 15.5, 15.5, 'ok', NULL),
 (5602, 3616, 3, 6.5, 6.5, 'ok', NULL),
 (5603, 3617, 1, 19.5, 20, 'ok', NULL),
@@ -21239,7 +21239,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (5999, 3874, 7, NULL, NULL, NULL, NULL),
 (6000, 3875, 1, 3.5, 3, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (6001, 3876, 7, NULL, NULL, NULL, NULL),
 (6002, 3877, 2, 4, 4, 'ok', NULL),
 (6003, 3877, 3, 3.5, 4, 'ok', NULL),
@@ -21641,7 +21641,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (6399, 4136, 5, 1.5, 1.5, 'ok', NULL),
 (6400, 4137, 5, 2, 2, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (6401, 4138, 5, 1.5, 1.5, 'ok', NULL),
 (6402, 4139, 5, 1.5, 1.5, 'ok', NULL),
 (6403, 4140, 7, NULL, NULL, NULL, NULL),
@@ -22043,7 +22043,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (6799, 4494, 7, NULL, NULL, NULL, NULL),
 (6800, 4495, 7, NULL, NULL, NULL, NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (6801, 4496, 7, NULL, NULL, NULL, NULL),
 (6802, 4497, 5, 1, 1.5, 'ok', NULL),
 (6803, 4498, 7, NULL, NULL, NULL, NULL),
@@ -22445,7 +22445,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (7199, 4859, 7, NULL, NULL, NULL, NULL),
 (7200, 4860, 7, NULL, NULL, NULL, NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (7201, 4861, 5, 1.5, 2, 'ok', NULL),
 (7202, 4862, 5, 1.5, 1.5, 'ok', NULL),
 (7203, 4863, 7, NULL, NULL, NULL, NULL),
@@ -22847,7 +22847,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (7599, 5215, 7, NULL, NULL, NULL, NULL),
 (7600, 5215, 5, 1.5, 1.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (7601, 5216, 7, NULL, NULL, NULL, NULL),
 (7602, 5217, 5, 2, 1.5, 'ok', NULL),
 (7603, 5218, 5, 1.5, 1.5, 'ok', NULL),
@@ -23249,7 +23249,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (7999, 5575, 7, NULL, NULL, NULL, NULL),
 (8000, 5576, 7, NULL, NULL, NULL, NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (8001, 5577, 5, 1.5, 1.5, 'ok', NULL),
 (8002, 5578, 7, NULL, NULL, NULL, NULL),
 (8003, 5578, 5, 1.5, 1.5, 'ok', NULL),
@@ -23651,7 +23651,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (8399, 5935, 7, NULL, NULL, NULL, NULL),
 (8400, 5935, 5, 1.5, 1.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (8401, 5936, 7, NULL, NULL, NULL, NULL),
 (8402, 5937, 7, NULL, NULL, NULL, NULL),
 (8403, 5938, 7, NULL, NULL, NULL, NULL),
@@ -24053,7 +24053,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (8799, 6271, 2, 4, 4, 'ok', NULL),
 (8800, 6271, 3, 4, 4, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (8801, 6272, 4, 4, 4, 'ok', NULL),
 (8802, 6273, 6, NULL, NULL, NULL, NULL),
 (8803, 6274, 2, 3.5, 3.5, 'ok', NULL),
@@ -24455,7 +24455,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (9199, 6465, 3, 2.5, 3, 'ok', NULL),
 (9200, 6466, 2, 4, 4.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (9201, 6466, 3, 4, 4, 'ok', NULL),
 (9202, 6466, 4, 2.5, 2.5, 'ok', NULL),
 (9203, 6467, 7, NULL, NULL, NULL, NULL),
@@ -24857,7 +24857,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (9599, 6621, 6, NULL, NULL, NULL, NULL),
 (9600, 6621, 2, 3.5, 3.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (9601, 6621, 3, 3.5, 4, 'ok', NULL),
 (9602, 6621, 5, 1.5, 1.5, 'ok', NULL),
 (9603, 6622, 6, NULL, NULL, NULL, NULL),
@@ -25259,7 +25259,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (9999, 6786, 3, 7, 7.5, 'ok', NULL),
 (10000, 6787, 2, 3.5, 3.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (10001, 6787, 3, 4, 3.5, 'ok', NULL),
 (10002, 6788, 1, 5, 5, 'ok', NULL),
 (10003, 6789, 2, 6.5, 5.5, 'ok', NULL),
@@ -25661,7 +25661,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (10399, 7052, 7, NULL, NULL, NULL, NULL),
 (10400, 7052, 1, 27.5, 26, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (10401, 7053, 1, 4, 4.5, 'ok', NULL),
 (10402, 7053, 7, NULL, NULL, NULL, NULL),
 (10403, 7054, 1, 2.5, 3, 'ok', NULL),
@@ -26063,7 +26063,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (10799, 7392, 1, 4.5, 4.5, 'ok', NULL),
 (10800, 7393, 1, 11, 12, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (10801, 7393, 5, 1.5, 1.5, 'ok', NULL),
 (10802, 7394, 1, 24, 24, 'ok', NULL),
 (10803, 7395, 5, 1.5, 1.5, 'ok', NULL),
@@ -26465,7 +26465,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (11199, 7705, 3, 3, 3, 'ok', NULL),
 (11200, 7706, 1, 9.5, 10, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (11201, 7707, 3, 4, 4.5, 'ok', NULL),
 (11202, 7708, 7, NULL, NULL, NULL, NULL),
 (11203, 7708, 2, 3.5, 4, 'ok', NULL),
@@ -26867,7 +26867,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (11599, 7982, 1, 2.5, 3, 'ok', NULL),
 (11600, 7983, 3, 3.5, 4, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (11601, 7984, 1, 3.5, 4.5, 'ok', NULL),
 (11602, 7985, 1, 11, 10.5, 'ok', NULL),
 (11603, 7985, 2, 4, 4, 'ok', NULL),
@@ -27269,7 +27269,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (11999, 8231, 1, 2.5, 2.5, 'ok', NULL),
 (12000, 8232, 3, 3.5, 4, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (12001, 8233, 1, 5, 5.5, 'ok', NULL),
 (12002, 8234, 1, 17, 17.5, 'ok', NULL),
 (12003, 8235, 1, 16.5, 17, 'ok', NULL),
@@ -27671,7 +27671,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (12399, 8477, 2, 11, 10.5, 'ok', NULL),
 (12400, 8477, 3, 11, 11, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (12401, 8477, 1, 21.5, 21.5, 'ok', NULL),
 (12402, 8478, 5, 1.5, 1.5, 'ok', NULL),
 (12403, 8478, 2, 3.5, 3.5, 'ok', NULL),
@@ -28073,7 +28073,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (12799, 8703, 1, 3.5, 3.5, 'ok', NULL),
 (12800, 8704, 1, 19.5, 16.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (12801, 8705, 2, 3.5, 3.5, 'ok', NULL),
 (12802, 8706, 1, 13, 14, 'ok', NULL),
 (12803, 8707, 2, 4, 3.5, 'ok', NULL),
@@ -28475,7 +28475,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (13199, 9028, 1, 2.5, 2.5, 'ok', NULL),
 (13200, 9029, 1, 3.5, 3.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (13201, 9030, 1, 2.5, 3, 'ok', NULL),
 (13202, 9031, 1, 17.5, 16, 'ok', NULL),
 (13203, 9032, 1, 4, 4, 'ok', NULL),
@@ -28877,7 +28877,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (13599, 9352, 5, 1.5, 1.5, 'ok', NULL),
 (13600, 9353, 7, NULL, NULL, NULL, NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (13601, 9354, 3, 6.5, 6, 'ok', NULL),
 (13602, 9354, 7, NULL, NULL, NULL, NULL),
 (13603, 9355, 5, 1.5, 1.5, 'ok', NULL),
@@ -29279,7 +29279,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (13999, 9609, 7, NULL, NULL, NULL, NULL),
 (14000, 9610, 2, 11.5, 15, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (14001, 9610, 3, 12.5, 13, 'ok', NULL),
 (14002, 9610, 5, 2, 2, 'ok', NULL),
 (14003, 9610, 1, 18.5, 18, 'ok', NULL),
@@ -29681,7 +29681,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (14399, 9865, 3, 7, 6.5, 'ok', NULL),
 (14400, 9866, 2, 11, 13, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (14401, 9866, 3, 10.5, 10.5, 'ok', NULL),
 (14402, 9866, 7, NULL, NULL, NULL, NULL),
 (14403, 9867, 1, 5, 5.5, 'ok', NULL),
@@ -30083,7 +30083,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (14799, 10143, 5, 1.5, 1.5, 'ok', NULL),
 (14800, 10144, 5, 1.5, 1.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (14801, 10144, 7, NULL, NULL, NULL, NULL),
 (14802, 10145, 7, NULL, NULL, NULL, NULL),
 (14803, 10146, 5, 1.5, 1.5, 'ok', NULL),
@@ -30485,7 +30485,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (15199, 10498, 5, 1.5, 1.5, 'ok', NULL),
 (15200, 10499, 5, 1.5, 1.5, 'ok', NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (15201, 10500, 7, NULL, NULL, NULL, NULL),
 (15202, 10501, 5, 1.5, 1.5, 'ok', NULL),
 (15203, 10502, 5, 1.5, 1.5, 'ok', NULL),
@@ -30887,7 +30887,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (15599, 10863, 7, NULL, NULL, NULL, NULL),
 (15600, 10863, 5, NULL, NULL, NULL, NULL);
 
-INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expected_gallons, amount_flag, notes) VALUES
+INSERT INTO `job_services` (`job_service_id`, `job_id`, `type_id`, `gallons_applied`, `expected_gallons`, `amount_flag`, `notes`) VALUES
 (15601, 10864, 5, NULL, NULL, NULL, NULL),
 (15602, 10865, 5, NULL, NULL, NULL, NULL),
 (15603, 10866, 7, NULL, NULL, NULL, NULL),
@@ -31129,7 +31129,7 @@ INSERT INTO job_services (job_service_id, job_id, type_id, gallons_applied, expe
 (15839, 11075, 5, NULL, NULL, NULL, NULL),
 (15840, 11076, 5, NULL, NULL, NULL, NULL);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (1, 4, 20),
 (2, 1, 1.6),
 (3, 4, 20),
@@ -31531,7 +31531,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (392, 1, 3.2),
 (393, 1, 3.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (394, 5, 5),
 (394, 3, 1),
 (395, 1, 3.6),
@@ -31933,7 +31933,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (771, 1, 1.2),
 (772, 1, 2.8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (773, 1, 2.8),
 (774, 1, 1.2),
 (775, 5, 6),
@@ -32335,7 +32335,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (1144, 5, 4),
 (1144, 3, 2.5);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (1145, 3, 3),
 (1146, 1, 6.8),
 (1147, 1, 6.8),
@@ -32737,7 +32737,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (1531, 3, 2),
 (1532, 4, 20);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (1533, 1, 1.2),
 (1534, 1, 3.2),
 (1535, 1, 2.8),
@@ -33139,7 +33139,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (1900, 1, 21.2),
 (1900, 2, 26.5);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (1901, 4, 15),
 (1902, 1, 1.2),
 (1903, 1, 3.6),
@@ -33541,7 +33541,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (2236, 1, 6),
 (2237, 1, 17.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (2238, 4, 15),
 (2239, 1, 1.2),
 (2240, 1, 1.6),
@@ -33943,7 +33943,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (2561, 1, 9.2),
 (2561, 2, 11.5);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (2562, 1, 13.2),
 (2563, 1, 1.2),
 (2564, 1, 14.8),
@@ -34345,7 +34345,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (2899, 1, 2),
 (2900, 1, 1.6);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (2901, 4, 12),
 (2902, 1, 9.6),
 (2902, 2, 12),
@@ -34747,7 +34747,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (3250, 1, 6.8),
 (3251, 1, 3.6);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (3252, 1, 1.2),
 (3253, 1, 7.2),
 (3253, 2, 9),
@@ -35149,7 +35149,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (3593, 1, 10.4),
 (3594, 1, 2.8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (3595, 4, 12),
 (3596, 1, 2.8),
 (3597, 1, 2.8),
@@ -35551,7 +35551,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (3946, 1, 10),
 (3947, 1, 2.8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (3948, 1, 2.8),
 (3949, 1, 7.6),
 (3950, 1, 6.4),
@@ -35953,7 +35953,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (4299, 1, 11.6),
 (4300, 1, 1.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (4301, 1, 3.2),
 (4302, 1, 3.2),
 (4303, 1, 1.2),
@@ -36355,7 +36355,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (4649, 1, 22),
 (4649, 2, 27.5);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (4650, 1, 1.2),
 (4651, 1, 3.2),
 (4652, 1, 2.8),
@@ -36757,7 +36757,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (4964, 4, 5),
 (4965, 1, 9.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (4966, 1, 17.2),
 (4967, 1, 2),
 (4968, 1, 16),
@@ -37159,7 +37159,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (5302, 1, 2.4),
 (5303, 1, 4);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (5304, 1, 6.8),
 (5305, 4, 8),
 (5306, 1, 8),
@@ -37561,7 +37561,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (5653, 1, 7.2),
 (5654, 1, 14);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (5655, 1, 8),
 (5656, 1, 7.6),
 (5657, 4, 10),
@@ -37963,7 +37963,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (6008, 1, 2.8),
 (6009, 1, 2.8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (6010, 4, 8),
 (6011, 1, 6),
 (6011, 2, 7.5),
@@ -38365,7 +38365,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (6367, 4, 10),
 (6368, 1, 1.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (6369, 1, 1.2),
 (6370, 1, 1.2),
 (6371, 4, 8),
@@ -38767,7 +38767,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (6767, 1, 1.2),
 (6768, 4, 4);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (6769, 4, 8),
 (6770, 4, 5),
 (6771, 4, 10),
@@ -39169,7 +39169,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (7167, 4, 10),
 (7168, 1, 1.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (7169, 4, 5),
 (7170, 4, 4),
 (7171, 1, 1.6),
@@ -39571,7 +39571,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (7567, 4, 5),
 (7568, 1, 1.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (7569, 4, 8),
 (7570, 1, 1.2),
 (7571, 4, 4),
@@ -39973,7 +39973,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (7967, 4, 4),
 (7968, 1, 1.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (7969, 1, 1.2),
 (7970, 4, 4),
 (7971, 1, 1.2),
@@ -40375,7 +40375,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (8367, 4, 10),
 (8368, 4, 4);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (8369, 1, 1.6),
 (8370, 1, 1.2),
 (8371, 4, 8),
@@ -40777,7 +40777,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (8764, 3, 2.5),
 (8765, 4, 4);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (8766, 5, 6),
 (8767, 3, 2),
 (8768, 5, 8),
@@ -41179,7 +41179,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (9148, 5, 6),
 (9149, 3, 4);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (9150, 5, 6),
 (9151, 1, 1.2),
 (9152, 3, 3.5),
@@ -41581,7 +41581,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (9516, 1, 3.2),
 (9517, 1, 3.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (9518, 5, 7),
 (9518, 3, 2),
 (9519, 1, 1.2),
@@ -41983,7 +41983,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (9886, 1, 10.4),
 (9887, 1, 10);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (9888, 1, 8.8),
 (9889, 1, 8.4),
 (9890, 3, 2),
@@ -42385,7 +42385,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (10245, 1, 8.8),
 (10246, 1, 14.8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (10247, 1, 11.2),
 (10248, 1, 4.8),
 (10249, 4, 4),
@@ -42787,7 +42787,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (10578, 1, 17.2),
 (10579, 1, 8.4);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (10579, 2, 10.5),
 (10580, 1, 11.2),
 (10581, 1, 10),
@@ -43189,7 +43189,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (10901, 4, 8),
 (10902, 1, 2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (10902, 2, 2.5),
 (10903, 4, 4),
 (10904, 1, 3.6),
@@ -43591,7 +43591,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (11245, 2, 24),
 (11246, 1, 6.8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (11247, 1, 10.8),
 (11248, 1, 1.6),
 (11248, 2, 2),
@@ -43993,7 +43993,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (11586, 1, 1.2),
 (11587, 1, 7.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (11588, 1, 2.4),
 (11589, 1, 3.2),
 (11590, 1, 10.4),
@@ -44395,7 +44395,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (11941, 1, 3.6),
 (11942, 1, 20.8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (11943, 1, 2.8),
 (11944, 1, 6),
 (11945, 1, 5.2),
@@ -44797,7 +44797,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (12291, 1, 2.8),
 (12292, 1, 1.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (12293, 1, 2),
 (12293, 2, 2.5),
 (12294, 1, 3.2),
@@ -45199,7 +45199,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (12651, 1, 11.6),
 (12652, 1, 1.6);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (12653, 1, 1.6),
 (12654, 1, 5.6),
 (12655, 1, 11.6),
@@ -45601,7 +45601,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (12989, 2, 24.5),
 (12990, 1, 1.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (12991, 1, 10.4),
 (12992, 1, 15.6),
 (12992, 2, 19.5),
@@ -46003,7 +46003,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (13311, 1, 2.8),
 (13312, 4, 8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (13313, 1, 2.4),
 (13314, 1, 10),
 (13315, 1, 3.2),
@@ -46405,7 +46405,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (13647, 1, 2.8),
 (13648, 1, 3.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (13649, 1, 3.6),
 (13650, 1, 14),
 (13650, 2, 17.5),
@@ -46807,7 +46807,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (14000, 1, 9.2),
 (14001, 1, 10);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (14002, 1, 1.6),
 (14003, 1, 14.8),
 (14004, 4, 4),
@@ -47209,7 +47209,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (14353, 4, 4),
 (14354, 1, 8.8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (14355, 1, 13.6),
 (14355, 2, 17),
 (14356, 1, 10),
@@ -47611,7 +47611,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (14727, 4, 8),
 (14728, 1, 1.2);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (14729, 1, 1.2),
 (14730, 4, 8),
 (14731, 4, 5),
@@ -48013,7 +48013,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (15127, 1, 1.2),
 (15128, 4, 4);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (15129, 4, 4),
 (15130, 1, 1.2),
 (15131, 4, 4),
@@ -48415,7 +48415,7 @@ INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
 (15527, 4, 4),
 (15528, 4, 8);
 
-INSERT INTO service_products (job_service_id, product_id, amount_used) VALUES
+INSERT INTO `service_products` (`job_service_id`, `product_id`, `amount_used`) VALUES
 (15529, 1, 0.8),
 (15530, 4, 10);
 

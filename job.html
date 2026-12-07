@@ -18,7 +18,7 @@
     <script src="js/app.js"></script>
     <script>
         let jobId = new URLSearchParams(window.location.search).get("id");
-        let visit = null;      // the job, property, services, and products
+        let visit = null; // the job, property, services, and products
 
         startPage().then(user => {
             document.getElementById("back").href = homePage(user.role);
@@ -327,6 +327,6 @@
                 }
             });
         }
-    </script>
+</script>
 </body>
 </html>

@@ -113,7 +113,7 @@ function addServiceBlock(container, key, name, defaultProductId) {
             <h3>${esc(name)}</h3>
             <label>Gallons sprayed</label>
             <input type="number" class="gallons" step="0.5" min="0"
-                   oninput="updateServiceBlock(this.closest('.service-block'))">
+                oninput="updateServiceBlock(this.closest('.service-block'))">
             <div class="gallons-note muted"></div>
             <div class="product-rows"></div>
             <button type="button" class="secondary"
@@ -239,7 +239,7 @@ function addDayArrows(input) {
         <button type="button" class="secondary" aria-label="Previous day" onclick="shiftDay(this, -1)">&#9664;</button>
         <button type="button" class="secondary" aria-label="Next day" onclick="shiftDay(this, 1)">&#9654;</button>
     `;
-    wrapper.insertBefore(input, wrapper.lastElementChild);   // between the two buttons
+    wrapper.insertBefore(input, wrapper.lastElementChild); // between the two buttons
 }
 
 function shiftDay(button, days) {

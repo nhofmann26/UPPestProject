@@ -5,12 +5,11 @@
 
 require_once __DIR__ . "/amounts.php";
 
-
 // Features for one visit, must match build_features in train_model.py
 function build_features($size_basis, $property, $temp, $wind, $lead_id) {
     $acres = $property["lot_acres"] === null ? 0.75 : floatval($property["lot_acres"]);
-    $sqft  = $property["house_sqft"] === null ? 3500 : intval($property["house_sqft"]);
-    $size  = size_class($size_basis, ["lot_acres" => $acres, "house_sqft" => $sqft]);
+    $sqft = $property["house_sqft"] === null ? 3500 : intval($property["house_sqft"]);
+    $size = size_class($size_basis, ["lot_acres" => $acres, "house_sqft" => $sqft]);
 
     $f = [];
     if ($size_basis === "lot") {
@@ -32,7 +31,7 @@ function build_features($size_basis, $property, $temp, $wind, $lead_id) {
         $f["house_1000_sqft"] = $sqft / 1000;
     }
     $f["temperature_f"] = $temp;
-    $f["crew_" . $lead_id] = 1;   // unknown crews add nothing
+    $f["crew_" . $lead_id] = 1; // unknown crews add nothing
     return $f;
 }
 
@@ -102,7 +101,7 @@ function predict_property($conn, $property, $type_ids) {
 
         $gallons = model_prediction($conn, $type, $property, 70, 0, 0);
         if ($gallons === null) {
-            continue;   // bait services or no model
+            continue; // bait services or no model
         }
 
         // Product amounts for those gallons
@@ -165,7 +164,7 @@ function add_amount($totals, $product_id, $amount) {
 function truck_load($conn, $employee_id, $date) {
     $stmt = $conn->prepare("
         SELECT j.job_id, j.property_id, j.scheduled_date, j.employee_id, j.wind_mph, j.temperature_f,
-               p.heavy_woods, p.near_water
+            p.heavy_woods, p.near_water
         FROM jobs j JOIN properties p ON p.property_id = j.property_id
         WHERE j.employee_id = ? AND j.scheduled_date = ? AND j.status = 'scheduled'
     ");
@@ -187,7 +186,7 @@ function truck_load($conn, $employee_id, $date) {
     ");
 
     $gallons_total = 0;
-    $totals = [];   // amount for each product
+    $totals = []; // amount for each product
     foreach ($jobs as $job) {
         $get_services->bind_param("i", $job["job_id"]);
         $get_services->execute();

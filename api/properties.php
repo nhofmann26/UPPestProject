@@ -11,18 +11,18 @@ $action = get_value($_GET, "action");
 if ($action === "save") {
     // Add or update a property and its services
     $data = get_json();
-    $id          = intval(get_value($data, "property_id", 0));
+    $id = intval(get_value($data, "property_id", 0));
     $customer_id = intval(get_value($data, "customer_id", 0));
-    $address     = trim(get_value($data, "address"));
-    $city        = trim(get_value($data, "city"));
-    $state       = strtoupper(trim(get_value($data, "state", "WI")));
-    $zip         = trim(get_value($data, "zip"));
-    $acres       = get_number($data, "lot_acres");
-    $house_sqft  = get_whole_number($data, "house_sqft");
-    $woods       = empty($data["heavy_woods"]) ? 0 : 1;
+    $address = trim(get_value($data, "address"));
+    $city = trim(get_value($data, "city"));
+    $state = strtoupper(trim(get_value($data, "state", "WI")));
+    $zip = trim(get_value($data, "zip"));
+    $acres = get_number($data, "lot_acres");
+    $house_sqft = get_whole_number($data, "house_sqft");
+    $woods = empty($data["heavy_woods"]) ? 0 : 1;
     $landscaping = empty($data["heavy_landscaping"]) ? 0 : 1;
-    $water       = empty($data["near_water"]) ? 0 : 1;
-    $notes       = trim(get_value($data, "notes"));
+    $water = empty($data["near_water"]) ? 0 : 1;
+    $notes = trim(get_value($data, "notes"));
 
     if ($address === "" || $city === "" || $zip === "") {
         send(["error" => "Address, city and zip are required"]);
@@ -118,11 +118,11 @@ if ($action === "save") {
 } elseif ($action === "predict") {
     $data = get_json();
     $property = [
-        "lot_acres"         => get_number($data, "lot_acres"),
-        "house_sqft"        => get_whole_number($data, "house_sqft"),
-        "heavy_woods"       => empty($data["heavy_woods"]) ? 0 : 1,
+        "lot_acres" => get_number($data, "lot_acres"),
+        "house_sqft" => get_whole_number($data, "house_sqft"),
+        "heavy_woods" => empty($data["heavy_woods"]) ? 0 : 1,
         "heavy_landscaping" => empty($data["heavy_landscaping"]) ? 0 : 1,
-        "near_water"        => empty($data["near_water"]) ? 0 : 1,
+        "near_water" => empty($data["near_water"]) ? 0 : 1,
     ];
     $type_ids = [];
     foreach (get_value($data, "type_ids", []) as $type_id) {

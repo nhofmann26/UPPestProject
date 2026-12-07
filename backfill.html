@@ -90,7 +90,7 @@
 
     <script src="js/app.js"></script>
     <script>
-        let options = null;   // properties, services, applicators, and products
+        let options = null; // properties, services, applicators, and products
         let savedCount = 0;
 
         startPage("manager").then(() => {
@@ -115,7 +115,7 @@
                     checkboxes += `
                         <label class="inline">
                             <input type="checkbox" class="service" value="${t.type_id}"
-                                   onchange="toggleService(${t.type_id}, this.checked)">
+                                onchange="toggleService(${t.type_id}, this.checked)">
                             ${esc(t.name)}
                         </label>
                     `;
@@ -242,6 +242,6 @@
                 document.getElementById("property-search").focus();
             });
         }
-    </script>
+</script>
 </body>
 </html>
