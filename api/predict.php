@@ -5,7 +5,7 @@
 
 require_once __DIR__ . "/amounts.php";
 
-// Features for one visit, must match build_features in train_model.py
+// Features for one visit, matches build_features in train_model.py
 function build_features($size_basis, $property, $temp, $wind, $lead_id) {
     $acres = $property["lot_acres"] === null ? 0.75 : floatval($property["lot_acres"]);
     $sqft = $property["house_sqft"] === null ? 3500 : intval($property["house_sqft"]);
