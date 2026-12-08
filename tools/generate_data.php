@@ -1,11 +1,8 @@
 <?php
 // Sample data generator that writes sql/seed.sql
-// Run from the pestapp folder with XAMPP PHP
-// C:\xampp\php\php.exe tools\generate_data.php > sql\seed.sql
-// Then import schema.sql and seed.sql in phpMyAdmin
-// A made up Fox Valley company with 5 applicators, 780 properties, and two seasons
-// Spray amounts follow the field patterns for lot size, house size, woods, and wind
-// The same random seed gives the same data every run
+//This tool was used to create sample data based on my experience
+//The generation was cultivated and deployeed through the prompting of Claude AI and ran this to genereate my mass amount of data
+
 
 // Command line only
 if (php_sapi_name() !== "cli") {

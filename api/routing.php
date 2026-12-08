@@ -64,6 +64,7 @@ function route_minutes($stops, $two_person) {
 
 // Best stop order, stops without a location go last
 // First go to the closest stop each time, then reverse sections that shorten it
+// Nearest neighbor chosen based on research and derived from the video here https://www.youtube.com/watch?v=4gP_1mObhug
 function best_order($start, $stops) {
     // Stops with no map location go on the end
     $located = [];

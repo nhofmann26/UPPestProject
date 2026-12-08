@@ -5,6 +5,8 @@ Trains on 2025, tests on 2026 against simpler methods, then saves the model
 for the app and writes ml/prediction_models.sql for the live site.
 """
 
+# model heavily developed and learned through scikit-learn https://scikit-learn.org/stable/supervised_learning.html
+
 import argparse
 import re
 from datetime import datetime

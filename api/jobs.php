@@ -1,8 +1,11 @@
 <?php
+//This page was assited in creation, formatting and filling in holes by the copilot ai in the VScode app
+
 // Jobs, which are visits to a property
 // Manager actions: day, unassigned, assign, route_count, backfill_options, backfill
 // Applicator actions: my_route, get, start, finish
 // Mixed products only send product_id, bait products also send amount_used
+
 
 require "config.php";
 require_once "amounts.php";
@@ -147,10 +150,9 @@ function schedule_next_visits($job) {
     return $scheduled;
 }
 
-// Save one service: gallons, notes, the warning check, and products
+// Save one service
 // Concentrate is worked out here from gallons and mix rate
-// use_stock takes product out of inventory, not used for past visits
-// Returns a warning or null
+// use_stock takes product out of inventory
 function save_service($job, $job_service_id, $type_id, $service, $use_stock) {
     global $conn;
 
@@ -563,6 +565,7 @@ if ($action === "day") {
 
 } elseif ($action === "finish") {
     // Save the whole visit at once in a transaction
+    // Learned and derived from the website https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html
     $data = get_json();
     $job = find_job(intval(get_value($data, "job_id", 0)));
 
