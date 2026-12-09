@@ -3,6 +3,7 @@
 // Distances are straight line miles times 1.3 at about 30 mph
 
 // The shop in the center of Kaukauna, every route starts and ends here
+// const is a fixed value that never changes
 const SHOP = ["lat" => 44.2780, "lng" => -88.2721];
 
 const WORKDAY_MINUTES = 480; // 8 hour day
@@ -18,11 +19,13 @@ function distance_miles($a, $b) {
     }
 
     // Haversine formula for distance on the earth
+    // deg2rad turns degrees into radians for the trig
     $lat1 = deg2rad($a["lat"]);
     $lat2 = deg2rad($b["lat"]);
     $dlat = $lat2 - $lat1;
     $dlng = deg2rad($b["lng"] - $a["lng"]);
     $h = sin($dlat / 2) ** 2 + cos($lat1) * cos($lat2) * sin($dlng / 2) ** 2;
+    // haversine distance in miles, 3959 is the earth radius, min keeps asin valid
     return 3959 * 2 * asin(min(1, sqrt($h))) * ROAD_FACTOR;
 }
 
@@ -77,6 +80,7 @@ function best_order($start, $stops) {
         }
     }
     if (count($located) < 2) {
+        // array_merge joins lists end to end
         return array_merge($located, $unlocated);
     }
 
@@ -93,6 +97,7 @@ function best_order($start, $stops) {
         }
         $here = $left[$closest];
         $route[] = $here;
+        // array_splice removes the stop just visited
         array_splice($left, $closest, 1);
     }
 
@@ -108,7 +113,9 @@ function best_order($start, $stops) {
                 $before = distance_miles($points[$i - 1], $points[$i]) + distance_miles($points[$k], $points[$k + 1]);
                 $after = distance_miles($points[$i - 1], $points[$k]) + distance_miles($points[$i], $points[$k + 1]);
                 if ($after < $before - 0.001) {
+                    // array_slice cuts out the section and array_reverse flips it
                     $section = array_reverse(array_slice($points, $i, $k - $i + 1));
+                    // array_splice puts the flipped section back
                     array_splice($points, $i, $k - $i + 1, $section);
                     $improved = true;
                 }
@@ -158,6 +165,7 @@ function cheapest_insert($stops, $new) {
 function service_minutes_estimate($type_id, $property) {
     $acres = $property["lot_acres"] === null ? 0.75 : floatval($property["lot_acres"]);
     $sqft = $property["house_sqft"] === null ? 3500 : intval($property["house_sqft"]);
+    // switch picks the case matching the service id
     switch (intval($type_id)) {
         case 1: return min(45, 18 + 9 * $acres); // mosquito, up to 45 on large lots
         case 2: return 12 + min(3, $sqft / 2000); // exterior spider
@@ -173,6 +181,7 @@ function service_minutes_estimate($type_id, $property) {
 // Format minutes like 7h 45m
 function hours_text($minutes) {
     $minutes = intval(round($minutes));
+    // intdiv is whole hours, % is leftover minutes, str_pad adds a leading 0
     return intdiv($minutes, 60) . "h " . str_pad($minutes % 60, 2, "0", STR_PAD_LEFT) . "m";
 }
 ?>

@@ -17,6 +17,7 @@ $is_manager = $_SESSION["role"] === "manager";
 
 // Load one job, applicators can only open their own
 function find_job($job_id) {
+    // global lets a function use variables made outside it
     global $conn, $me, $is_manager;
 
     $stmt = $conn->prepare("SELECT * FROM jobs WHERE job_id = ?");
@@ -36,6 +37,7 @@ function find_job($job_id) {
 // Job ids on an applicator's route for a day in stop order
 function route_job_ids($employee_id, $date, $exclude_job_id) {
     global $conn;
+    // is null in order by puts stops with no order last
     $stmt = $conn->prepare("
         SELECT job_id, status, start_time
         FROM jobs
@@ -69,11 +71,13 @@ function renumber_route($employee_id, $date, $insert_job_id = 0, $position = nul
         if ($position === null) {
             $index = count($ids);
         } else {
+            // min keeps the spot from going past the end of the list
             $index = min(count($ids), $position - 1);
             if ($index < $first_open) {
                 $index = $first_open;
             }
         }
+        // array_splice inserts the visit at index without removing anything
         array_splice($ids, $index, 0, [$insert_job_id]);
     }
 
@@ -123,6 +127,7 @@ function schedule_next_visits($job) {
             continue;
         }
 
+        // strtotime turns +N days into a date
         $next_date = date("Y-m-d", strtotime("+" . $service["interval_days"] . " days"));
 
         // Use a visit already on that day or create one
@@ -138,6 +143,7 @@ function schedule_next_visits($job) {
             $insert = $conn->prepare("INSERT INTO jobs (property_id, scheduled_date) VALUES (?, ?)");
             $insert->bind_param("is", $job["property_id"], $next_date);
             $insert->execute();
+            // insert_id is the id of the row just added
             $next_job_id = $conn->insert_id;
         }
 
@@ -181,6 +187,7 @@ function save_service($job, $job_service_id, $type_id, $service, $use_stock) {
         $get_product->execute();
         $product = $get_product->get_result()->fetch_assoc();
         if (!$product) {
+            // throw stops here and jumps to the catch
             throw new Exception("Unknown product");
         }
 
@@ -222,6 +229,7 @@ function warning_text($warnings) {
         $label = $w["flag"] === "overspray" ? "OVERSPRAY" : "INEFFECTIVE RISK";
         $lines[] = "$label - {$w['service']}: {$w['gallons']} gal logged, about {$w['expected']} gal expected for this property.";
     }
+    // implode joins the lines into one text
     return implode("\n", $lines);
 }
 
@@ -229,6 +237,9 @@ function warning_text($warnings) {
 function list_jobs($where, $types, $params) {
     global $conn;
 
+    // group_concat joins the service names into one text
+    // sum of a true or false check counts how many services were flagged
+    // left join keeps the visit even if it has no services
     $stmt = $conn->prepare("
         SELECT j.job_id, j.scheduled_date, j.route_order, j.status,
             j.employee_id, j.helper_employee_id, j.start_time, j.end_time,
@@ -259,6 +270,7 @@ if ($action === "day") {
     // Scheduled visits with no applicator yet
     require_manager();
     $status = "scheduled";
+    // is null means no applicator yet
     send(list_jobs("j.employee_id IS NULL AND j.status = ?", "s", [$status]));
 
 } elseif ($action === "assign") {
@@ -276,6 +288,7 @@ if ($action === "day") {
     $route_order = get_whole_number($data, "route_order");
     $date = get_value($data, "scheduled_date");
 
+    // preg_match checks the date is in YYYY-MM-DD form
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
         send(["error" => "Pick a valid date"]);
     }
@@ -286,6 +299,7 @@ if ($action === "day") {
         send(["error" => "The second applicator must be a different person"]);
     }
 
+    // transaction saves everything together or nothing
     $conn->begin_transaction();
     try {
         $stmt = $conn->prepare("
@@ -304,8 +318,10 @@ if ($action === "day") {
             renumber_route($job["employee_id"], $job["scheduled_date"]);
         }
 
+        // commit saves all of it at once
         $conn->commit();
     } catch (Exception $e) {
+        // rollback undoes every save since begin_transaction
         $conn->rollback();
         send(["error" => $e->getMessage()]);
     }
@@ -378,6 +394,7 @@ if ($action === "day") {
     if ($date > date("Y-m-d")) {
         send(["error" => "Past visits can't be in the future"]);
     }
+    // preg_match checks the times are in HH:MM form
     if (!preg_match('/^\d{2}:\d{2}$/', $start) || !preg_match('/^\d{2}:\d{2}$/', $end)) {
         send(["error" => "Start and end times are required"]);
     }
@@ -481,6 +498,7 @@ if ($action === "day") {
     // Before the visit, add the expected amount and the last visit
     // The form starts filled in from the last visit
     if ($job["status"] === "scheduled") {
+        // <> means not equal so this visit is skipped
         $last_service = $conn->prepare("
             SELECT js.job_service_id, js.gallons_applied, j.scheduled_date
             FROM job_services js
@@ -557,6 +575,7 @@ if ($action === "day") {
         send(["error" => "This visit is already " . $job["status"]]);
     }
 
+    // now() is the current time, is null so the start is only set once
     $stmt = $conn->prepare("UPDATE jobs SET start_time = NOW() WHERE job_id = ? AND start_time IS NULL");
     $stmt->bind_param("i", $job["job_id"]);
     $stmt->execute();

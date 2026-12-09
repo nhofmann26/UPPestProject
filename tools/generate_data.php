@@ -12,6 +12,7 @@ if (php_sapi_name() !== "cli") {
 require __DIR__ . "/../api/amounts.php";
 require __DIR__ . "/../api/routing.php"; // distances and stop order
 
+// mt_srand with a fixed seed gives the same data every run
 mt_srand(495);
 
 const START_DATE = "2025-04-01";
@@ -41,6 +42,7 @@ function pick($list) {
 function normal($mean, $sd) {
     $u = max(1e-9, mt_rand() / mt_getrandmax());
     $v = mt_rand() / mt_getrandmax();
+    // box muller turns two random numbers into a bell curve value
     return $mean + $sd * sqrt(-2 * log($u)) * cos(2 * M_PI * $v);
 }
 function add_days($date, $days) {
@@ -207,6 +209,7 @@ for ($id = 1; $id <= PROPERTY_COUNT; $id++) {
     } elseif ($roll <= 83) {
         $acres = rand_float(1.26, 1.49);
     } else {
+        // -log of a random number makes most lots small and a few large
         $acres = 1.5 + min(3.5, -log(max(1e-6, mt_rand() / mt_getrandmax())) * 0.8);
     }
     $acres = round($acres, 2);
@@ -298,6 +301,7 @@ for ($id = 1; $id <= PROPERTY_COUNT; $id++) {
 
 $due = []; // date, property, and type
 
+// & lets the function change the real due list
 function add_due(&$due, $property_id, $type, $date) {
     if ($date >= START_DATE && $date <= END_DATE) {
         $due[] = [$date, $property_id, $type];
@@ -365,6 +369,7 @@ function compare_due($a, $b) {
     }
     return 0;
 }
+// usort sorts using the compare function
 usort($due, "compare_due");
 $visits = []; // target date, property, and services
 foreach ($due as $item) {
@@ -499,6 +504,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
         $backlog[$properties[$v["property_id"]]["truck"]][] = $v;
     }
 
+    // date N gives the weekday number
     $weekday = intval(date("N", strtotime($day))); // 1 is Monday
     if ($weekday >= 6) {
         continue;
@@ -564,6 +570,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
             }
             $minutes_left -= $drive + $on_site;
             if (!$future) {
+                // 86400 seconds in a day
                 $days_late[] = (strtotime($day) - strtotime($v["target"])) / 86400;
             }
             $todays[] = ["visit" => $v, "wind" => $wind, "on_site" => $on_site,
@@ -709,6 +716,7 @@ for ($day = START_DATE; $day <= END_DATE; $day = add_days($day, 1)) {
 
 // Insert in batches so the import is quick
 function insert_rows($table, $columns, $rows) {
+    // array_chunk splits the rows into groups of 400 per insert
     foreach (array_chunk($rows, 400) as $chunk) {
         echo "INSERT INTO `$table` (`" . implode("`, `", $columns) . "`) VALUES\n";
         $lines = [];
@@ -780,6 +788,7 @@ insert_rows("service_products", ["job_service_id", "product_id", "amount_used"],
 echo "SET FOREIGN_KEY_CHECKS = 1;\n";
 
 // Summary on the screen, not in the file
+// STDERR prints to the screen so it stays out of seed.sql
 fwrite(STDERR, "Done: " . count($properties) . " properties, " . count($jobs) . " visits, "
     . count($job_services) . " services, " . count($service_products) . " product lines\n");
 $left = 0;

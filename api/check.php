@@ -10,6 +10,7 @@ $report = [
     "get_result_available" => method_exists("mysqli_stmt", "get_result"),
 ];
 
+// try runs the code and catch shows the error instead of stopping
 try {
     require __DIR__ . "/config.local.php";
     $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);

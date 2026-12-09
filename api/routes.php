@@ -12,6 +12,8 @@ $action = get_value($_GET, "action");
 // One crew's stops for a day in their current order
 function load_route($employee_id, $date) {
     global $conn;
+    // group_concat joins the service ids like 1,3
+    // is null puts stops with no order last
     $stmt = $conn->prepare("
         SELECT j.job_id, j.status, j.start_time, j.helper_employee_id,
             p.latitude, p.longitude, p.lot_acres, p.house_sqft,
@@ -36,6 +38,7 @@ function load_route($employee_id, $date) {
 // Turn a database row into a stop
 function make_stop($row) {
     $minutes = 0;
+    // explode splits 1,3 back into a list
     foreach (explode(",", get_value($row, "type_ids")) as $type_id) {
         if ($type_id !== "") {
             $minutes += service_minutes_estimate($type_id, $row);
@@ -149,6 +152,7 @@ function load_crews() {
 if ($action === "day") {
     // Miles, day length, and truck load for each crew
     $date = get_value($_GET, "date", date("Y-m-d"));
+    // distinct lists each applicator once
     $stmt = $conn->prepare("SELECT DISTINCT employee_id FROM jobs WHERE scheduled_date = ? AND employee_id IS NOT NULL");
     $stmt->bind_param("s", $date);
     $stmt->execute();
@@ -187,6 +191,7 @@ if ($action === "day") {
     $employee_id = intval(get_value($data, "employee_id", 0));
     $date = get_value($data, "date");
 
+    // transaction saves everything together or nothing
     $conn->begin_transaction();
     $result = optimize_route($employee_id, $date);
     $conn->commit();
@@ -210,6 +215,7 @@ if ($action === "day") {
 
 } elseif ($action === "auto_assign") {
     // Upcoming unassigned visits, earliest first
+    // curdate is today
     $unassigned = $conn->query("
         SELECT j.job_id, j.scheduled_date, c.first_name, c.last_name, p.address,
             p.latitude, p.longitude, p.lot_acres, p.house_sqft,
@@ -253,6 +259,7 @@ if ($action === "day") {
                 $insert = cheapest_insert($stops, $stop);
                 $index = $insert["index"];
                 $with_it = $stops;
+                // array_splice tries the stop at this spot
                 array_splice($with_it, $index, 0, [$stop]);
                 $minutes = route_minutes($with_it, $crew["helper"] !== null);
                 $fits = $minutes <= WORKDAY_MINUTES;

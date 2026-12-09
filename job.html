@@ -69,6 +69,7 @@
                 details.push(`${parseFloat(p.lot_acres)} acre lot`);
             }
             if (p.house_sqft) {
+                // toLocaleString adds commas like 2,400
                 details.push(`${Number(p.house_sqft).toLocaleString()} sq ft house`);
             }
             if (p.heavy_woods == 1) {
@@ -287,6 +288,7 @@
                     }
                     updateServiceBlock(block);
 
+                    // afterend adds it right after the heading
                     block.querySelector("h3").insertAdjacentHTML("afterend", `
                         <p class="note">Filled in from the last visit on ${formatDate(last.date)}.
                         Change anything that's different today.</p>

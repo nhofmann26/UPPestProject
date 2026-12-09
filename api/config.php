@@ -3,6 +3,7 @@
 // The database login is kept in config.local.php, which is not in git
 
 header("Content-Type: application/json");
+// session_start keeps who is logged in between pages
 session_start();
 
 // Fox Valley time so record times are correct
@@ -10,10 +11,12 @@ date_default_timezone_set("America/Chicago");
 
 // Send unexpected errors back as JSON
 function send_server_error($e) {
+    // http_response_code sets the error status like 400 or 500
     http_response_code(500);
     echo json_encode(["error" => "Server error: " . $e->getMessage()]);
     exit;
 }
+// set_exception_handler runs send_server_error for any error nobody caught
 set_exception_handler("send_server_error");
 
 require __DIR__ . "/config.local.php";
@@ -32,6 +35,7 @@ function send($data) {
 
 // Read the JSON sent by the page
 function get_json() {
+    // php://input is the raw JSON body sent by fetch
     $data = json_decode(file_get_contents("php://input"), true);
     if ($data === null) {
         return [];

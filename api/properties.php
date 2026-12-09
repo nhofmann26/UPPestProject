@@ -28,6 +28,7 @@ if ($action === "save") {
         send(["error" => "Address, city and zip are required"]);
     }
 
+    // transaction saves everything together or nothing
     $conn->begin_transaction();
     try {
         if ($id > 0) {
@@ -58,6 +59,7 @@ if ($action === "save") {
         $stmt->bind_param("i", $id);
         $stmt->execute();
 
+        // on duplicate key update turns it back on if the row already exists
         $stmt = $conn->prepare("
             INSERT INTO property_services (property_id, type_id, auto_reschedule, active)
             VALUES (?, ?, ?, 1)

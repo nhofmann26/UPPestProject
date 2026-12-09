@@ -154,6 +154,7 @@
                 details.push("Lot size not set");
             }
             if (p.house_sqft !== null) {
+                // toLocaleString adds commas like 2,400
                 details.push(`${Number(p.house_sqft).toLocaleString()} sq ft house`);
             } else {
                 details.push("House size not set");

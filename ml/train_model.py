@@ -45,6 +45,7 @@ QUERY = """
 def read_db_login():
     """Read the database login from api/config.local.php."""
     text = (PROJECT / "api" / "config.local.php").read_text()
+    # findall pulls the DB settings out of config.local.php
     login = dict(re.findall(r'define\("(DB_\w+)",\s*"([^"]*)"\)', text))
     return login
 
@@ -132,6 +133,7 @@ def history_predictions(train, test):
     everything = pd.concat([train, test]).sort_values(["scheduled_date", "job_id"])
     average = train["gallons"].mean()
     predictions = {}
+    # groupby runs once per property
     for _, visits in everything.groupby("property_id"):
         past = []
         for index, row in visits.iterrows():
@@ -166,6 +168,7 @@ def main():
     deploy = {} # the final model for each service
     chart_data = {}
 
+    # groupby makes one model per service
     for type_id, data in df.groupby("type_id"):
         service = data["service"].iloc[0]
         basis = data["size_basis"].iloc[0]
@@ -183,7 +186,9 @@ def main():
         predictions = {
             "Service average": np.full(len(test), train["gallons"].mean()),
             "Property history (level 2)": history_predictions(train, test),
+            # fit learns from 2025 and predict guesses 2026
             "Linear regression (level 3)": LinearRegression().fit(X_train, train["gallons"]).predict(X_test),
+            # random_state fixes the randomness so results repeat
             "Random forest (comparison)": RandomForestRegressor(n_estimators=200, min_samples_leaf=5, random_state=495)
                                           .fit(X_train, train["gallons"]).predict(X_test),
         }
@@ -193,8 +198,10 @@ def main():
 
         print(f"{service}  (trained on {len(train):,} visits from {TRAIN_YEAR}, tested on {len(test):,} from {TEST_YEAR})")
         for method, predicted in predictions.items():
+            # np.abs is how far off each guess was
             errors = np.abs(np.asarray(predicted) - y_test.to_numpy())
             mae = errors.mean()
+            # mean of true or false is the share inside the warning range
             within = (errors < np.asarray(allowed)).mean() * 100
             print(f"   {method:<30} off by {mae:5.2f} gal on average   {within:5.1f}% within the warning limit")
             accuracy_rows.append({"service": service, "method": method, "test_visits": len(test),
@@ -204,6 +211,7 @@ def main():
 
         # Retrain on every year for the app
         X_all = build_features(data, basis, crews)
+        # coef_ is the weight per feature and intercept_ is the starting value
         final = LinearRegression().fit(X_all, data["gallons"])
         deploy[type_id] = (list(X_all.columns), final.coef_, final.intercept_)
         coefficient_rows.append({"service": service, "feature": "(intercept)", "coefficient": round(final.intercept_, 4)})

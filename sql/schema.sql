@@ -9,8 +9,10 @@ CREATE TABLE `employees` (
   `employee_id` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `first_name` varchar(50) NOT NULL,
   `last_name` varchar(50) NOT NULL,
+  # unique means no two rows can have the same value
   `email` varchar(100) NOT NULL UNIQUE,
   `password_hash` varchar(255) NOT NULL,
+  # enum only allows the values listed
   `role` enum('manager','applicator') NOT NULL DEFAULT 'applicator',
   `certification_number` varchar(50) DEFAULT NULL, # required on application records
   `active` tinyint(1) NOT NULL DEFAULT 1
@@ -66,6 +68,7 @@ CREATE TABLE `property_services` (
   `type_id` int(11) NOT NULL,
   `auto_reschedule` tinyint(1) NOT NULL DEFAULT 1, # most customers opt in
   `active` tinyint(1) NOT NULL DEFAULT 1,
+  # unique key stops the same service being added twice
   UNIQUE KEY (`property_id`, `type_id`),
   FOREIGN KEY (`property_id`) REFERENCES `properties` (`property_id`),
   FOREIGN KEY (`type_id`) REFERENCES `treatment_types` (`type_id`)
@@ -132,6 +135,7 @@ CREATE TABLE `job_services` (
   `amount_flag` enum('ok','overspray','ineffective') DEFAULT NULL,
   `notes` text DEFAULT NULL,
   UNIQUE KEY (`job_id`, `type_id`),
+  # on delete cascade removes these rows when the parent row is deleted
   FOREIGN KEY (`job_id`) REFERENCES `jobs` (`job_id`) ON DELETE CASCADE,
   FOREIGN KEY (`type_id`) REFERENCES `treatment_types` (`type_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

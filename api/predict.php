@@ -46,6 +46,7 @@ function model_gallons($model, $features) {
 
 // The saved model for a service, or null when there is none
 function load_model($conn, $type_id) {
+    // show tables checks the model table was imported
     $result = $conn->query("SHOW TABLES LIKE 'prediction_models'");
     if ($result->num_rows === 0) {
         return null;
@@ -133,6 +134,7 @@ function predict_property($conn, $property, $type_ids) {
 
 // Usual bait amount at a property from its last 3 uses
 function usual_amount($conn, $property_id, $product_id) {
+    // avg of a subquery averages the last 3 amounts
     $stmt = $conn->prepare("
         SELECT AVG(amount_used) AS usual FROM (
             SELECT sp.amount_used
@@ -147,6 +149,7 @@ function usual_amount($conn, $property_id, $product_id) {
     $stmt->bind_param("ii", $property_id, $product_id);
     $stmt->execute();
     $usual = $stmt->get_result()->fetch_assoc()["usual"];
+    // ? : gives null if there is no history, otherwise rounds up
     return $usual === null ? null : ceil(floatval($usual));
 }
 

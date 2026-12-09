@@ -99,6 +99,7 @@
             if (decimals === undefined) {
                 decimals = 1;
             }
+            // toLocaleString adds commas and limits the decimals
             return Number(value).toLocaleString([], { maximumFractionDigits: decimals });
         }
 
@@ -246,6 +247,7 @@
         // One line so no legend is needed
         function showChart(weekly) {
             if (chart) {
+                // destroy removes the old chart before drawing a new one
                 chart.destroy();
             }
             document.getElementById("chart-empty").innerText = "";

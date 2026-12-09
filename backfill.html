@@ -133,6 +133,7 @@
             let output = "";
             options.properties.forEach(p => {
                 let text = `${p.first_name} ${p.last_name} ${p.address} ${p.city}`.toLowerCase();
+                // indexOf is -1 when the text is not found
                 if (text.indexOf(search) === -1) {
                     return;
                 }
@@ -211,6 +212,7 @@
                 }
 
                 // Add to the saved list
+                // selectedOptions[0] is the chosen property
                 let label = propertySelect.selectedOptions[0].text;
                 let saved = document.getElementById("saved");
                 if (savedCount === 0) {
@@ -221,6 +223,7 @@
                 if (result.warnings) {
                     warning = `<br><span class="error">&#9888; ${esc(result.warnings)}</span>`;
                 }
+                // afterbegin adds the newest at the top
                 saved.insertAdjacentHTML("afterbegin", `
                     <a href="job.html?id=${result.job_id}">${formatDate(document.getElementById("date").value)}</a>
                     - ${esc(label)}

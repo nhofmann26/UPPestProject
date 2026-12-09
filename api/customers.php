@@ -12,6 +12,8 @@ if ($action === "list") {
     // Search by name, phone, or property address
     $like = "%" . trim(get_value($_GET, "search")) . "%";
 
+    // concat lets the search match the full name
+    // exists is true if any property address matches
     $stmt = $conn->prepare("
         SELECT c.*,
             (SELECT COUNT(*) FROM properties p WHERE p.customer_id = c.customer_id) AS property_count
@@ -56,6 +58,8 @@ if ($action === "list") {
     $services = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
     // Recent and upcoming visits
+    // group_concat joins the service names into one text
+    // left join keeps visits with no services
     $stmt = $conn->prepare("
         SELECT j.job_id, j.property_id, j.scheduled_date, j.status,
             GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ', ') AS service_names
@@ -118,6 +122,7 @@ if ($action === "list") {
         $stmt = $conn->prepare("INSERT INTO customers (first_name, last_name, phone, email, notes) VALUES (?, ?, ?, ?, ?)");
         $stmt->bind_param("sssss", $first, $last, $phone, $email, $notes);
         $stmt->execute();
+        // insert_id is the id of the customer just added
         $id = $conn->insert_id;
     }
 

@@ -9,6 +9,7 @@ function round_up_half($gallons) {
     if ($gallons === null || $gallons === "") {
         return null;
     }
+    // times 2, round up, then divide by 2 rounds up to the next half gallon
     return ceil(round($gallons * 2, 6)) / 2;
 }
 
@@ -70,6 +71,7 @@ function wind_adjustment($size_basis, $wind) {
 
 // Expected gallons from past visits with each visit's wind taken out
 function expected_from_history($size_basis, $history, $wind) {
+    // array_slice with -3 keeps the last 3 visits
     $last3 = array_slice($history, -3);
     $total = 0;
     foreach ($last3 as $visit) {
@@ -77,6 +79,7 @@ function expected_from_history($size_basis, $history, $wind) {
         $past_wind = $visit[1];
         $total += $gallons - wind_adjustment($size_basis, $past_wind);
     }
+    // max keeps it at least half a gallon
     return round_up_half(max(0.5, $total / count($last3) + wind_adjustment($size_basis, $wind)));
 }
 
@@ -112,10 +115,12 @@ function amount_flag($actual, $expected, $rec) {
         $allowed = floatval($rec["warn_gallons"]);
     } else {
         // Never less than 1 gallon since amounts are logged in half gallons
+        // allowed is warn_percent of expected but at least 1
         $allowed = max(1.0, $expected * floatval($rec["warn_percent"]) / 100);
     }
 
     $diff = $actual - $expected;
+    // abs ignores whether it was over or under
     if (abs($diff) >= $allowed && $allowed > 0) {
         return $diff > 0 ? "overspray" : "ineffective";
     }
@@ -151,6 +156,7 @@ function check_service_amount($conn, $job, $type_id, $actual_gallons) {
     }
 
     // This property's last 3 visits
+    // limit 3 keeps only the 3 newest visits, <> skips this visit
     $stmt = $conn->prepare("
         SELECT js.gallons_applied, j.wind_mph
         FROM job_services js
@@ -164,6 +170,7 @@ function check_service_amount($conn, $job, $type_id, $actual_gallons) {
     $stmt->bind_param("iiis", $job["property_id"], $type_id, $job["job_id"], $job["scheduled_date"]);
     $stmt->execute();
     $history = [];
+    // array_reverse flips newest first to oldest first
     foreach (array_reverse($stmt->get_result()->fetch_all(MYSQLI_ASSOC)) as $row) { // oldest first
         $history[] = [floatval($row["gallons_applied"]), $row["wind_mph"] === null ? null : floatval($row["wind_mph"])];
     }

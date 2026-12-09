@@ -39,6 +39,7 @@ function esc(text) {
 
 // A date as text like 2026-12-04
 function dateString(d) {
+    // padStart adds a leading 0 like 03
     let month = String(d.getMonth() + 1).padStart(2, "0");
     let day = String(d.getDate()).padStart(2, "0");
     return `${d.getFullYear()}-${month}-${day}`;
@@ -108,6 +109,8 @@ function roundUpHalf(gallons) {
 
 // Add a service block, key is the job service id or type id
 function addServiceBlock(container, key, name, defaultProductId) {
+    // insertAdjacentHTML adds the block at the end without redrawing the others
+    // closest finds the service block this input is in
     container.insertAdjacentHTML("beforeend", `
         <div class="card service-block" data-key="${key}">
             <h3>${esc(name)}</h3>
@@ -174,6 +177,7 @@ function updateServiceBlock(block) {
 
 // Mixed products show concentrate, bait products ask how many
 function updateProductRow(row) {
+    // selectedOptions[0] is the chosen product, dataset reads its data-rate and data-unit
     let option = row.querySelector(".product").selectedOptions[0];
     let rate = option.dataset.rate;
     let unit = option.dataset.unit;
@@ -253,6 +257,7 @@ function shiftDay(button, days) {
     let day = parseInt(parts[2]);
     let d = new Date(year, month - 1, day + days);
     input.value = dateString(d);
+    // dispatchEvent runs the change code as if the user picked it
     input.dispatchEvent(new Event("change"));
 }
 
@@ -270,6 +275,7 @@ function startPage(requiredRole) {
     return api("api/login.php?action=me").then(user => {
         if (user.error) {
             window.location.href = "index.html";
+            // Promise.reject stops the rest of the page from loading
             return Promise.reject("Not logged in");
         }
         if (requiredRole && user.role !== requiredRole) {

@@ -18,6 +18,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) || !preg_match('/^\d{4}-\d{2}-\d
 // Run a query, ranges is how many times the date range appears
 function run_report($sql, $ranges = 1) {
     global $conn, $from, $to;
+    // str_repeat makes one ss per date range
     $types = str_repeat("ss", $ranges);
     $params = [];
     for ($i = 0; $i < $ranges; $i++) {
@@ -31,11 +32,14 @@ function run_report($sql, $ranges = 1) {
 }
 
 // Completed visits in the range
+// between includes both the from and to dates
 $completed = "j.status = 'completed' AND j.scheduled_date BETWEEN ? AND ?";
 
 if ($action === "summary") {
 
     // Headline numbers
+    // coalesce replaces an empty value with 0 when adding up
+    // timestampdiff is the minutes between start and end
     $totals = run_report("
         SELECT COUNT(*) AS visits,
             COALESCE(SUM(TIMESTAMPDIFF(MINUTE, j.start_time, j.end_time)), 0) AS minutes,
@@ -50,6 +54,7 @@ if ($action === "summary") {
     ", 3)[0];
 
     // Gallons of spray per week (week starts Monday)
+    // date_sub minus weekday moves each date back to its Monday
     $weekly = run_report("
         SELECT DATE_SUB(j.scheduled_date, INTERVAL WEEKDAY(j.scheduled_date) DAY) AS week_start,
             SUM(js.gallons_applied) AS gallons
@@ -75,6 +80,9 @@ if ($action === "summary") {
     ");
 
     // Per applicator, team visits count for both
+    // count distinct counts each visit once
+    // in matches the main applicator or the helper
+    // left join to a subquery adds each visits service totals
     $by_applicator = run_report("
         SELECT e.first_name, e.last_name,
             COUNT(DISTINCT j.job_id) AS visits,
@@ -99,6 +107,8 @@ if ($action === "summary") {
     ");
 
     // Per service, gallons per acre and per 1000 sq ft of house
+    // gallons per acre and per 1000 sq ft of house
+    // sum of a true or false check counts flagged services
     $by_service = run_report("
         SELECT t.name, t.size_basis,
             COUNT(*) AS times_done,
@@ -117,6 +127,7 @@ if ($action === "summary") {
     ");
 
     // Recent flagged visits
+    // concat joins first and last name
     $flagged = run_report("
         SELECT j.job_id, j.scheduled_date, t.name AS service,
             js.gallons_applied, js.expected_gallons, js.amount_flag,
@@ -155,6 +166,7 @@ if ($action === "summary") {
 
 } elseif ($action === "export") {
     // CSV file with one row per product used
+    // time_format shows only hours and minutes
     $rows = run_report("
         SELECT j.scheduled_date AS date,
             TIME_FORMAT(j.start_time, '%H:%i') AS start_time,
@@ -185,9 +197,12 @@ if ($action === "summary") {
 
     // Send a file download instead of JSON
     header("Content-Type: text/csv");
+    // content-disposition makes the browser download a csv file
     header("Content-Disposition: attachment; filename=\"applications_{$from}_to_{$to}.csv\"");
 
+    // php://output writes straight to the download
     $out = fopen("php://output", "w");
+    // fputcsv writes one row with commas
     fputcsv($out, [
         "Date", "Start", "End", "Applicator", "Cert #", "Second applicator", "Second cert #",
         "Customer", "Address", "City", "State", "Zip", "Lot acres", "House sq ft",
